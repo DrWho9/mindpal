@@ -251,9 +251,6 @@ dialog[open]>*{pointer-events:auto}
 .mp-win-of-day{width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:14px 16px 16px}
 .mp-win-of-day h2,.mp-win-of-day p,.mp-win-of-day .eyebrow{margin:0}
 .mp-win-of-day p{max-width:46ch}
-.mp-win-of-day .mp-wins-list{margin:2px 0 0}
-.mp-win-of-day .mp-wins-list li{flex-wrap:wrap;align-items:baseline}
-.mp-win-of-day input{width:100%;min-height:44px;margin:2px 0 0;box-sizing:border-box}
 .mp-win-of-day .button-row{flex-wrap:wrap;margin:0}
 .mp-win-of-day .primary{min-height:44px}
 .mp-wins-panel h2{margin:.15em 0 .35em}
@@ -262,7 +259,63 @@ dialog[open]>*{pointer-events:auto}
 .mp-wins-list time{color:#6d6758;font-size:12px;white-space:nowrap}
 .mp-wins-panel input{width:100%;margin:6px 0 10px}
 .mp-win-of-day.mp-wins-panel h2{margin:0}
-.mp-win-of-day.mp-wins-panel input{width:100%;min-height:44px;margin:2px 0 0;box-sizing:border-box}
+.mp-wins-evening .mp-wins-list li{flex-wrap:wrap}
+.mp-wins-list li span{min-width:0;overflow-wrap:anywhere}
+.mp-wins-photo{display:block;width:100%;max-height:70vh;object-fit:cover;border-radius:14px}
+.mp-wotd{display:grid;gap:12px;min-width:0}
+.mp-wotd [hidden],.mp-look [hidden]{display:none!important}
+.mp-wotd-row{display:flex;flex-wrap:wrap;gap:10px}
+.mp-wotd button{min-height:48px}
+.mp-wotd-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mp-wotd label.mp-wotd-pick{position:relative;display:grid;justify-items:center;align-content:center;gap:10px;min-height:118px;margin:0;padding:10px;text-align:center;line-height:1.25;font-weight:650;background:#284e3d;color:#f5efdc;border-radius:18px;cursor:pointer}
+.mp-wotd label.mp-wotd-pick.mp-wotd-second{background:#dfead8;color:#22332a}
+.mp-wotd-pick:has(input:disabled){opacity:.55;cursor:default}
+.mp-wotd-pick:focus-within{outline:3px solid #b9723f;outline-offset:2px}
+.mp-wotd svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mp-wotd-pick svg{width:36px;height:36px}
+.mp-win-of-day.mp-wins-panel .mp-wotd-pick input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer;font-size:0}
+.mp-wotd [data-w="preview-img"]{display:block;width:100%;max-height:56vh;object-fit:contain;border-radius:14px;background:#e9e5d6;margin-bottom:10px}
+.mp-wotd textarea{display:block;width:100%;min-height:104px;box-sizing:border-box;margin:0;padding:12px 14px;border:1.5px solid #cfd6c4;border-radius:14px;background:#fffefb;color:#22332a;font:inherit;font-size:max(16px,1em);resize:vertical}
+.mp-wotd-saved{padding:10px 14px;border-radius:14px;background:#dfead8}
+.mp-wotd-bad{padding:10px 14px;border-radius:14px;background:#fbeae3;color:#8d2f17}
+dialog.mp-look::backdrop{background:#0d1410}
+html:has(dialog.mp-look[open]),html:has(dialog.mp-look[open]) body{overflow-x:hidden}
+dialog.mp-look.mp-look{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;transform:none;translate:none;background:#0d1410;color:#cdd1be;font-size:1.1rem;line-height:1.5;overflow-y:auto;overscroll-behavior:contain;color-scheme:dark}
+.mp-look *{box-sizing:border-box}
+.mp-look-page{max-width:620px;margin:0 auto;padding:0 16px 80px}
+.mp-look p{margin:0 0 12px;color:inherit}
+.mp-look h1{margin:22px 0 6px;color:#cdd1be;outline:0;overflow-wrap:break-word}
+.mp-look button{min-height:48px;padding:10px 16px;border:1.5px solid #2b382f;border-radius:14px;background:none;color:#cdd1be;font:inherit;font-weight:600;cursor:pointer}
+.mp-look button:disabled{opacity:.55}
+.mp-look button:focus-visible,.mp-look textarea:focus-visible{outline:3px solid #b9723f;outline-offset:2px}
+.mp-look button.mp-look-main{background:#34574a;border-color:#34574a;color:#e3e5d2}
+.mp-look .mp-look-top{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:4px;margin:0 -16px;padding:max(8px,env(safe-area-inset-top)) 16px 8px;background:#0d1410;border-bottom:1.5px solid #2b382f}
+.mp-look .mp-look-top button{border-color:transparent;padding:10px 12px}
+.mp-look .mp-look-top button[aria-current]{background:#1a2620;color:#e3e5d2;box-shadow:inset 0 -3px 0 #a9b673}
+.mp-look-top button:last-child{margin-left:auto}
+.mp-look .mp-look-soft{color:#929c8a;font-size:1rem}
+.mp-look .mp-look-bad{padding:12px 14px;border-radius:14px;background:#2b1a14;color:#e6a58d}
+.mp-look ul{list-style:none;margin:0;padding:0}
+.mp-look-wins{display:grid;gap:34px;margin-top:18px}
+.mp-look button.mp-look-photo{display:block;width:100%;padding:0;border:0;border-radius:18px;overflow:hidden;background:#1a2620}
+.mp-look-photo img{display:block;width:100%;min-height:120px;max-height:78vh;object-fit:cover;filter:brightness(.82)}
+.mp-look p.mp-look-text{font-size:1.4rem;line-height:1.42;margin:12px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.mp-look-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mp-look time{color:#929c8a;font-size:1rem}
+.mp-look button.mp-look-quiet{border:0;padding:10px 4px;font-weight:500;color:#929c8a;text-decoration:underline;text-underline-offset:4px}
+.mp-look-edit{display:grid;gap:10px;margin-top:12px}
+.mp-look textarea{display:block;width:100%;min-height:112px;padding:12px 14px;border:1.5px solid #2b382f;border-radius:14px;background:#141d18;color:#cdd1be;font:inherit}
+.mp-look p.mp-look-end{font-family:Georgia,"Noto Serif",serif;font-size:1.5rem;margin:46px 0 10px;text-align:center}
+.mp-look .mp-look-days button{display:block;width:100%;text-align:left;border:0;border-top:1.5px solid #2b382f;border-radius:0;padding:18px 0;font-weight:400}
+.mp-look-days strong{display:block;font-size:1.3rem;font-weight:600}
+.mp-look-thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.mp-look-thumbs img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#1a2620;filter:brightness(.82)}
+.mp-look-words{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:8px;overflow-wrap:anywhere}
+.mp-look-copy{margin-top:28px}
+.mp-look-copy p{margin-top:8px}
+.mp-look button.mp-look-full{position:fixed;inset:0;z-index:2;width:100%;height:100%;padding:0;border:0;border-radius:0;background:#000}
+.mp-look-full img{display:block;width:100%;height:100%;object-fit:contain;filter:brightness(.9)}
+.mp-look button.mp-look-full:focus-visible{outline-offset:-4px}
 
 .mp-day-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .mp-day-step{border-radius:14px;padding:16px 18px;border:1px solid #dfe4d5;background:#fffef9}
