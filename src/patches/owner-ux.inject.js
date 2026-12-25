@@ -200,12 +200,13 @@ function mpSignInPage({onSignedIn:e}){
 }
 function mpWinsPanel({variant:e=`hub`,onOpenJournal:t}){
   let[n,r]=(0,_.useState)(()=>mpWins.winsForDate(mpWins.loadWinsStore())),[i,a]=(0,_.useState)(``),[o,s]=(0,_.useState)(``);
-  function c(){r(mpWins.winsForDate(mpWins.loadWinsStore()))}
-  (0,_.useEffect)(()=>{function e(){c()}return window.addEventListener(`mindpal-wins-change`,e),()=>window.removeEventListener(`mindpal-wins-change`,e)},[]);
+  function c(){mpWinPhotos.list(mpCalendar.civilDateKey(new Date())).then(r,()=>r(mpWins.winsForDate(mpWins.loadWinsStore())))}
+  (0,_.useEffect)(()=>{function e(){c()}return c(),window.addEventListener(`mindpal-wins-change`,e),()=>window.removeEventListener(`mindpal-wins-change`,e)},[]);
   function l(){
     let e=mpWins.addWin(i);
     if(!e.item){s(`Write a few words first — a cup of tea counts.`);return}
-    a(``),s(`Saved on this device for today.`),r(e.items);
+    if(!e.kept){s(`Not saved. Your words are still here. Your phone may be out of space.`);return}
+    a(``),s(`Saved on this device for today.`);
     try{window.dispatchEvent(new Event(`mindpal-wins-change`))}catch{}
   }
   if(e===`hub`){
@@ -215,12 +216,17 @@ function mpWinsPanel({variant:e=`hub`,onOpenJournal:t}){
       t?(0,A.jsx)(`button`,{className:`secondary small-button`,type:`button`,onClick:t,children:`Add a win`}):null
     ]});
   }
-  return(0,A.jsxs)(`section`,{className:`mp-wins-panel mp-wins-${e}${e===`winOfDay`?` mp-win-of-day`:``}`,"aria-label":e===`winOfDay`?mpWins.WIN_OF_THE_DAY_TITLE:`Daily wins`,children:[
-    e===`winOfDay`?(0,A.jsxs)(A.Fragment,{children:[
+  if(e===`winOfDay`){
+    return(0,A.jsxs)(`section`,{className:`mp-wins-panel mp-wins-winOfDay mp-win-of-day`,"aria-label":mpWins.WIN_OF_THE_DAY_TITLE,children:[
       (0,A.jsx)(`p`,{className:`eyebrow`,children:mpWins.WIN_OF_THE_DAY_EYEBROW}),
       (0,A.jsx)(`h2`,{children:mpWins.WIN_OF_THE_DAY_TITLE}),
-      (0,A.jsx)(`p`,{children:mpWins.WIN_OF_THE_DAY_LEDE})
-    ]}):e===`evening`?(0,A.jsx)(`h2`,{children:`Today’s wins`}):e===`nudge`?(0,A.jsxs)(A.Fragment,{children:[
+      (0,A.jsx)(`p`,{children:mpWins.WIN_OF_THE_DAY_LEDE}),
+      (0,A.jsx)(`p`,{className:`muted mp-wins-count`,children:n.length?n.length===1?`1 saved today.`:`${n.length} saved today.`:mpWins.WIN_OF_THE_DAY_EMPTY}),
+      (0,A.jsx)(mpWinAdd,{})
+    ]});
+  }
+  return(0,A.jsxs)(`section`,{className:`mp-wins-panel mp-wins-${e}`,"aria-label":`Daily wins`,children:[
+    e===`evening`?(0,A.jsx)(`h2`,{children:`Today’s wins`}):e===`nudge`?(0,A.jsxs)(A.Fragment,{children:[
       (0,A.jsx)(`p`,{className:`mp-wins-nudge`,children:`Add a daily win when something small goes well.`}),
       (0,A.jsx)(`p`,{className:`muted`,children:`Optional. Never a test.`})
     ]}):e===`growth`?(0,A.jsxs)(A.Fragment,{children:[
@@ -232,10 +238,12 @@ function mpWinsPanel({variant:e=`hub`,onOpenJournal:t}){
       (0,A.jsx)(`h2`,{children:`A win from today`}),
       (0,A.jsx)(`p`,{children:`A sentence is enough. You’ll see these again in Before you sleep.`})
     ]}),
-    n.length?(0,A.jsx)(`ul`,{className:`mp-wins-list`,children:n.map(e=>(0,A.jsxs)(`li`,{children:[
-      (0,A.jsx)(`span`,{children:e.text}),
-      (0,A.jsx)(`time`,{dateTime:e.at,children:new Date(e.at).toLocaleTimeString(undefined,{hour:`numeric`,minute:`2-digit`})})
-    ]},e.id))}):(0,A.jsx)(`p`,{className:`muted`,children:e===`evening`?`No wins saved yet today. You can still write a short wind-down note.`:e===`winOfDay`?mpWins.WIN_OF_THE_DAY_EMPTY:`Nothing saved yet today.`}),
+    n.length?(0,A.jsx)(`ul`,{className:`mp-wins-list`,children:n.map(t=>(0,A.jsxs)(`li`,{children:[
+      t.photo&&e===`evening`?(0,A.jsx)(mpWinPhoto,{win:t}):null,
+      (0,A.jsx)(`span`,{children:t.text||(e===`evening`?``:`A photo`)}),
+      (0,A.jsx)(`time`,{dateTime:typeof t.at===`string`?t.at:new Date(t.at).toISOString(),children:new Date(t.at).toLocaleTimeString(undefined,{hour:`numeric`,minute:`2-digit`})})
+    ]},t.id))}):(0,A.jsx)(`p`,{className:`muted`,children:e===`evening`?`No wins saved yet today. You can still write a short wind-down note.`:`Nothing saved yet today.`}),
+    e===`evening`&&n.length?(0,A.jsx)(`button`,{className:`secondary`,type:`button`,onClick:()=>mpWinPhotos.openLook(`tonight`),children:`Look back at tonight’s wins`}):null,
     (0,A.jsx)(`label`,{htmlFor:`mp-win-${e}`,children:`Add a win`}),
     (0,A.jsx)(`input`,{id:`mp-win-${e}`,value:i,maxLength:280,onChange:e=>a(e.target.value),onKeyDown:e=>{e.key===`Enter`&&l()},placeholder:`A kind word, a finished chore, a quiet cup of tea…`}),
     (0,A.jsxs)(`div`,{className:`button-row`,children:[
@@ -244,6 +252,14 @@ function mpWinsPanel({variant:e=`hub`,onOpenJournal:t}){
     ]}),
     o?(0,A.jsx)(`p`,{role:`status`,children:o}):null
   ]});
+}
+function mpWinAdd(){
+  let e=(0,_.useRef)(null);
+  return(0,_.useEffect)(()=>mpWinPhotos.mountAdd(e.current),[]),(0,A.jsx)(`div`,{ref:e});
+}
+function mpWinPhoto({win:e}){
+  let[t,n]=(0,_.useState)(``);
+  return(0,_.useEffect)(()=>{let t=!0;return mpWinPhotos.asData(e.photo).then(e=>{t&&n(e)},()=>{}),()=>{t=!1}},[e.id]),t?(0,A.jsx)(`img`,{className:`mp-wins-photo`,src:t,alt:e.text?``:`Photo saved with this win`}):null;
 }
 function mpMaddyTeaser({onOpen:e}){
   return(0,A.jsxs)(`aside`,{className:`mp-maddy-teaser`,"aria-label":`Watch with Maddy`,children:[

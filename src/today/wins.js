@@ -10,7 +10,6 @@ export const WIN_OF_THE_DAY_LEDE =
   "See today’s wins, or add one now — morning included. Small ones count. You’ll meet them again before sleep.";
 export const WIN_OF_THE_DAY_EMPTY =
   "Nothing saved yet today. Add one whenever you like.";
-const MAX_DAYS = 60;
 
 export function emptyWinsDay(date = new Date()) {
   return [];
@@ -64,17 +63,9 @@ export function loadWinsStore(storage = globalThis.localStorage) {
   }
 }
 
-function pruneDays(store) {
-  const keys = Object.keys(store.days).sort();
-  if (keys.length <= MAX_DAYS) return store;
-  const keep = keys.slice(-MAX_DAYS);
-  const days = {};
-  for (const key of keep) days[key] = store.days[key];
-  return { version: 1, days };
-}
-
+/** Every day is kept: a win is never dropped for being old. */
 export function saveWinsStore(store, storage = globalThis.localStorage) {
-  const next = pruneDays(normalizeWinsStore(store));
+  const next = normalizeWinsStore(store);
   if (!storage) return next;
   try {
     storage.setItem(WINS_STORAGE_KEY, JSON.stringify(next));
@@ -82,6 +73,27 @@ export function saveWinsStore(store, storage = globalThis.localStorage) {
     /* private mode / quota */
   }
   return next;
+}
+
+/** False when something is stored that can't be read, so it is never written over. */
+export function winsReadable(storage = globalThis.localStorage) {
+  try {
+    const raw = storage.getItem(WINS_STORAGE_KEY);
+    return !raw || typeof JSON.parse(raw)?.days === "object";
+  } catch {
+    return false;
+  }
+}
+
+/** Writes, then reads back. True only when the phone really has it. */
+function keepWins(store, storage) {
+  if (!storage || !winsReadable(storage)) return false;
+  const next = saveWinsStore(store, storage);
+  try {
+    return storage.getItem(WINS_STORAGE_KEY) === JSON.stringify(next);
+  } catch {
+    return false;
+  }
 }
 
 export function winsForDate(store, date = new Date()) {
@@ -98,12 +110,32 @@ export function addWin(
 ) {
   const item = normalizeWin({ text, at: now.toISOString() }, now);
   const store = loadWinsStore(storage);
-  if (!item) return { store, item: null, items: winsForDate(store, date) };
+  if (!item) return { store, item: null, items: winsForDate(store, date), kept: false };
   item.id = `win-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`;
   const key = civilDateKey(date);
-  const items = [...winsForDate(store, date), item];
+  const before = winsForDate(store, date);
+  const items = [...before, item];
   store.days[key] = items;
-  return { store: saveWinsStore(store, storage), item, items };
+  const kept = keepWins(store, storage);
+  return { store, item, items: kept ? items : before, kept };
+}
+
+/** Changes the words of a win saved on `key` (YYYY-MM-DD). True when kept. */
+export function changeWin(id, key, text, storage = globalThis.localStorage) {
+  const store = loadWinsStore(storage);
+  const win = store.days[key]?.find((item) => item.id === id);
+  const next = win && normalizeWin({ ...win, text });
+  if (!next) return false;
+  store.days[key] = store.days[key].map((item) => (item.id === id ? next : item));
+  return keepWins(store, storage);
+}
+
+/** Removes a win saved on `key` (YYYY-MM-DD). True when kept. */
+export function dropWin(id, key, storage = globalThis.localStorage) {
+  const store = loadWinsStore(storage);
+  if (!store.days[key]) return false;
+  store.days[key] = store.days[key].filter((item) => item.id !== id);
+  return keepWins(store, storage);
 }
 
 export function removeWin(id, storage = globalThis.localStorage, date = new Date()) {

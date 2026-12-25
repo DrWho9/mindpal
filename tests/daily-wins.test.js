@@ -11,6 +11,8 @@ import {
   WIN_OF_THE_DAY_LEDE,
   WIN_OF_THE_DAY_TITLE,
   addWin,
+  changeWin,
+  dropWin,
   loadWinsStore,
   winsForDate,
 } from "../src/today/wins.js";
@@ -59,6 +61,42 @@ describe("daily wins", () => {
     assert.equal(added.items.length, 0);
   });
 
+  it("keeps every day, however many there are", () => {
+    const days = {};
+    for (let i = 1; i <= 200; i += 1) {
+      const key = `2025-${String(1 + Math.floor((i - 1) / 28)).padStart(2, "0")}-${String(1 + ((i - 1) % 28)).padStart(2, "0")}`;
+      days[key] = [{ id: `w${i}`, text: `Win ${i}`, at: "2025-01-01T00:00:00.000Z" }];
+    }
+    const storage = memoryStorage({ [WINS_STORAGE_KEY]: JSON.stringify({ version: 1, days }) });
+    const added = addWin("One more", storage, evening, evening);
+    assert.equal(added.kept, true);
+    assert.equal(Object.keys(loadWinsStore(storage).days).length, 201);
+  });
+
+  it("says so when the phone could not keep a win", () => {
+    const full = { getItem: () => null, setItem: () => { throw new Error("full"); } };
+    const added = addWin("Tea", full, morning, morning);
+    assert.equal(added.kept, false);
+    assert.equal(added.items.length, 0);
+  });
+
+  it("never writes over stored wins it can't read", () => {
+    const storage = memoryStorage({ [WINS_STORAGE_KEY]: "{half" });
+    assert.equal(addWin("Tea", storage, morning, morning).kept, false);
+    assert.equal(storage.store.get(WINS_STORAGE_KEY), "{half");
+  });
+
+  it("changes and removes one saved win without touching the others", () => {
+    const storage = memoryStorage();
+    const first = addWin("Tea", storage, morning, morning).item;
+    addWin("Shops", storage, morning, evening);
+    assert.equal(changeWin(first.id, "2026-09-20", "Tea with Sam", storage), true);
+    assert.equal(changeWin("nobody", "2026-09-20", "x", storage), false);
+    assert.deepEqual(winsForDate(loadWinsStore(storage), morning).map((win) => win.text), ["Tea with Sam", "Shops"]);
+    assert.equal(dropWin(first.id, "2026-09-20", storage), true);
+    assert.deepEqual(winsForDate(loadWinsStore(storage), morning).map((win) => win.text), ["Shops"]);
+  });
+
   it("names an always-on Win of the day that is not a Today step", () => {
     assert.equal(WIN_OF_THE_DAY_TITLE, "Win of the day");
     assert.equal(WIN_OF_THE_DAY_EYEBROW, "WIN OF THE DAY");
@@ -81,12 +119,13 @@ describe("daily wins", () => {
     const growth = hub.indexOf("mpIndividualGrowthCard,{onOpenJournal");
     const talk = hub.indexOf("mpTodayTalkRow,{onReflect:R,onAppointment:Q}");
     assert.ok(win > 0 && growth > win && talk > growth);
-    assert.match(inject, /e===`winOfDay`\?mpWins\.WIN_OF_THE_DAY_TITLE/);
+    assert.match(inject, /if\(e===`winOfDay`\)\{/);
     assert.match(inject, /children:mpWins\.WIN_OF_THE_DAY_TITLE/);
     assert.match(inject, /children:mpWins\.WIN_OF_THE_DAY_LEDE/);
-    assert.match(inject, /e===`winOfDay`\?mpWins\.WIN_OF_THE_DAY_EMPTY/);
+    assert.match(inject, /:mpWins\.WIN_OF_THE_DAY_EMPTY/);
     assert.match(inject, /mpWins\.addWin\(i\)/);
     assert.match(inject, /mpWins\.winsForDate\(mpWins\.loadWinsStore\(\)\)/);
+    assert.match(inject, /mpWinPhotos\.mountAdd\(e\.current\)/);
     assert.match(inject, /id:`mp-win-\$\{e\}`/);
     assert.match(inject, /e\.key===`Enter`&&l\(\)/);
     assert.match(inject, /function mpEveningPage/);
@@ -95,7 +134,7 @@ describe("daily wins", () => {
     assert.doesNotMatch(inject, /Step 0/);
     assert.doesNotMatch(inject, /e\.id===`morning`\?\(0,A\.jsx\)\(mpWinsPanel/);
     assert.match(css, /\.mp-win-of-day\{[^}]*width:100%/);
-    assert.match(css, /\.mp-win-of-day input\{[^}]*min-height:44px/);
+    assert.match(css, /\.mp-wotd button\{min-height:48px\}/);
     assert.match(build, /WIN_OF_THE_DAY_TITLE,WIN_OF_THE_DAY_EYEBROW,WIN_OF_THE_DAY_LEDE,WIN_OF_THE_DAY_EMPTY/);
   });
 });

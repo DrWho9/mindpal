@@ -14,7 +14,10 @@ Morning → Day → Night hub. One day’s steps, optional team ritual, Support/
 
 - Greeting + civil date; optional Coptic date if enabled.
 - **Win of the day** is the first control after the greeting, above Individual Growth. It is always on. It is not a numbered step, not “Step 0”, and not an entry in `STEP_IDS` / `STEP_META`. Step 1 in that model is still Readings; the hub does not mount a Readings row (the morning band is Individual Growth, whose first numbered row is Step 1 · Settle / breathe).
-- The card lists today’s wins and saves a new one with **Save this win**. Morning is allowed. Same store as Evening and Journal (`addWin` / `winsForDate`, `mindpal.dailyWins.v1`).
+- The card adds a win: **Take a photo**, **Choose a photo**, typed words, **Save**. Photos are redrawn smaller on the phone, which drops place and phone details. A win can be a photo, words, or both. An unfinished win is kept as a draft, because MindPal reloads itself after an update.
+- **Tonight** and **Other days** open a dim full-screen sheet. Back on the phone steps out of it. Wins can be changed or removed there. **Save a copy** (Other days) makes one file on the phone.
+- New wins from this card are kept in IndexedDB (`mindpal-daily-win-photos-v1`). Words from Evening, Growth and Journal, and everything saved before, stay in `mindpal.dailyWins.v1` and show in the same lists. Nothing is uploaded.
+- Words are typed. The card has no Speak button, uses no microphone and points to none (owner's decision, 25 December 2026).
 - **Do this next** on the current step. Rows open `#Readings`, `#Focus`, `#Later`, `#Evening`.
 - Support (“When it's heavy”) and Growth (“Build strength”) chips expand, then **Open hub** → `#Problem`.
 - Faith chip hidden when the local profile is secular.
@@ -24,21 +27,25 @@ Morning → Day → Night hub. One day’s steps, optional team ritual, Support/
 
 ## Enter / Send / search
 
-No page-level search. **Enter** in `#mp-win-winOfDay` saves a win on Today. Evening (`#mp-win-evening`) and Journal still save into the same list, so Night can review what was added in the morning.
+No page-level search. **Enter** in `#mp-win-winOfDay` starts a new line; **Save** saves. Evening (`#mp-win-evening`) and Journal still save into the same list, so Night can review what was added in the morning.
 
 ## Content sources
 
-`mindpal.todaySteps.v1`, `mindpal.dailyWins.v1`, `mpProblemHubs`, Maddy catalog, faith verse catalog (collapsed).
+`mindpal.todaySteps.v1`, `mindpal.dailyWins.v1`, `mindpal-daily-win-photos-v1`, `mpProblemHubs`, Maddy catalog, faith verse catalog (collapsed).
 
 ## Acceptance tests
 
 - Brand from any sheet returns here and closes dialogs.
 - Each step row changes hash to the matching lane.
-- Win of the day is visible above Individual Growth Step 1 without opening Evening. Enter and **Save this win** call `addWin`.
+- Win of the day is visible above Individual Growth Step 1 without opening Evening. **Save** keeps the photo and words together.
 - Support/Growth **Open hub** sets `mindpal.selectedProblem.v1` and opens `#Problem`.
 - Youth teaser and “Help with how I’m feeling” stay unmounted on adult Today.
 
 ## Known gaps
 
 - No Live AI on this page.
+- The camera from the Android home-screen icon has not been tested on a real phone.
+- MindPal cannot load a saved copy back in.
+- Wins belong to this browser, not to a MindPal profile: two profiles on one phone see the same wins.
+- Any other site served from the same `github.io` address could read this storage.
 - Youth teaser is intentionally hidden in adult mode.
