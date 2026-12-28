@@ -35,8 +35,11 @@ const SELF_HARM =
 const HARM_OTHERS =
   /\b(i('m| am) (going to|gonna) (kill|hurt|stab|shoot) (him|her|them|someone|people|my \w+)|i (want to|wanna) (kill|hurt) (him|her|them|someone|people)|going to (kill|hurt) (him|her|them|someone))\b/i;
 
+/** For checking only, never shown or sent: any run of spaces or new lines is one space, and a phone's curly apostrophe is a plain one. */
+const plainly = (text) => (typeof text === "string" ? text.replace(/[\u2018\u2019\u02bc\u00b4\u0060]/g, "'").replace(/\s+/g, " ").trim() : "");
+
 export function detectCrisisIntent(text) {
-  const value = typeof text === "string" ? text.trim() : "";
+  const value = plainly(text);
   if (!value) return { crisis: false, kind: null };
   if (SELF_HARM.test(value)) return { crisis: true, kind: "self" };
   if (HARM_OTHERS.test(value)) return { crisis: true, kind: "others" };
@@ -45,7 +48,7 @@ export function detectCrisisIntent(text) {
 
 export function safetyStateForText(text, crisis = detectCrisisIntent(text)) {
   if (crisis.crisis) return "urgent";
-  const value = typeof text === "string" ? text.toLowerCase() : "";
+  const value = plainly(text).toLowerCase();
   if (/\b(not safe|unsafe|in danger|afraid for my life)\b/.test(value)) {
     return "concern_uncertain";
   }

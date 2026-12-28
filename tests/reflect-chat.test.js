@@ -279,6 +279,25 @@ describe("Reflect prompt and crisis", () => {
     assert.match(CRISIS_COPY.body, /13 11 14/);
     assert.equal(CRISIS_COPY.lifelineHref, "tel:131114");
   });
+  it("reads two spaces, a new line or a phone's curly apostrophe as it reads the plain ones", () => {
+    // Each made-up line is caught when typed plainly; spacing and the apostrophe must not hide it.
+    for (const plain of ["Example only: I want to end my life", "Example only: I'm going to hurt my neighbour", "Example only: I am going to hurt someone", "Example only: self harm"]) {
+      assert.equal(detectCrisisIntent(plain).crisis, true, plain);
+      for (const typed of [plain.replaceAll(" ", "  "), plain.replaceAll(" ", "\n"), plain.replaceAll(" ", "\u00a0"), plain.replaceAll("'", "\u2019"), plain.replaceAll("'", "\u2018"), plain.replaceAll("'", "\u02bc")]) {
+        assert.deepEqual(detectCrisisIntent(typed), detectCrisisIntent(plain), JSON.stringify(typed));
+        assert.equal(safetyStateForText(typed), "urgent");
+      }
+    }
+    assert.equal(safetyStateForText("Example only: I can\u2019t cope"), "distress");
+    assert.equal(safetyStateForText("Example only: I am not \n safe"), "concern_uncertain");
+  });
+  it("still leaves ordinary words alone, however they are spaced", () => {
+    for (const line of ["I want to kill this  presentation", "it\u2019s been\na long day", "I\u2019m going to hurt my chances", "end my\nshift, then my life\u2019s my own"]) {
+      assert.equal(detectCrisisIntent(line).crisis, detectCrisisIntent(line.replace(/\s+/g, " ").replaceAll("\u2019", "'")).crisis, line);
+    }
+    assert.equal(detectCrisisIntent("I want to kill this  presentation").crisis, false);
+    assert.equal(detectCrisisIntent("it\u2019s been\na long day").crisis, false);
+  });
 });
 
 describe("Reflect thread", () => {

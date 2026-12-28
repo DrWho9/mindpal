@@ -1,0 +1,12 @@
+/* The Help page's first two buttons (help-page.inject.js). */
+.mp-help-first{display:flex;flex-direction:column;gap:8px;margin:0 0 20px}
+.mp-help-first>*{box-sizing:border-box;min-height:48px;padding:7px 12px;font-size:17px;line-height:1.15;text-align:center}
+.mp-help-first.is-side{flex-direction:row;align-items:flex-start}
+.mp-help-first.is-side>*{flex:1 1 0;min-width:min-content}
+/* Only where there is no room otherwise: small screens with large letters. */
+.mp-help-first.is-tight{gap:4px}
+.mp-help-first.is-tight>*{padding-top:2px;padding-bottom:2px}
+/* Only beside the pressed place, where it is narrow: Lifeline may go over its number. */
+.mp-help-first.is-beside>*{display:block}
+/* The number is never split over two lines. */
+.mp-help-first span{white-space:nowrap}

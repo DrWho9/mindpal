@@ -28,6 +28,14 @@ function memoryStorage(initial = {}) {
 }
 
 describe("appointment medical companion", () => {
+  it("shows the one human help box Reflect and the Companion use, and tells it where Send was each time", () => {
+    assert.match(inject, /r\.crisis\?\(0,A\.jsx\)\(mpHumanHelp,\{onHelp:t,pressed:stopAt\}\):null/);
+    assert.doesNotMatch(inject, /mp-reflect-crisis/);
+    assert.match(inject, /type:`submit`,ref:sendAt,/);
+    assert.equal(inject.split("k.crisis=!0;").length, 3);
+    assert.equal(inject.split("stopAt.current=mpOnScreen(sendAt.current)||{top:-1,bottom:-1};").length, 3);
+  });
+
   it("uses the appointment_health_literacy lane and does not claim to be a clinician", () => {
     assert.equal(APPOINTMENT_LANE, "appointment_health_literacy");
     assert.match(APPOINTMENT_SYSTEM_PROMPT, /not a doctor/i);

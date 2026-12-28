@@ -17,6 +17,7 @@ Self-guided writing. No live listener, no AI, no risk assessment.
 - Optional gratitude details; download `mindpal-reflection.txt`; clear session.
 - **Open my diary** does not auto-copy.
 - Help → `#Get support`.
+- Worrying words show human help at the top of the screen, never under the place Send was pressed (`mpHumanHelp`, shared with the Companion). A stopped conversation opened again shows the same box at the top of the screen, and the last place pressed is kept clear.
 
 ## Enter / Send / search
 
