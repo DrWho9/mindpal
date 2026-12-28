@@ -106,6 +106,8 @@ const checks = [
   [!js.includes("id:`Book`,label:`Book`"), "Book is not a sixth bottom tab"],
   [js.includes("Open the book reader") && js.includes("openReading"), "peaceful reading opens the book reader"],
   [js.includes("{name:`My diary`,icon:rn}"), "sidebar Journal item is present"],
+  [js.includes("if(!text||busyRef.current||stopped||worrying(text))return;") && js.includes("if(worrying(message))return;"), "Companion checks worrying words before it sends"],
+  [js.split("(mpHumanHelp,{onHelp:").length === 4, "Reflect, the Companion and the Appointment chat share the one human help box"],
   [js.includes("mindpal.todaySteps.v1"), "day-steps storage key is present"],
   [js.includes("mindpal.dailyWins.v1"), "daily wins storage key is present"],
   [js.includes("variant:`winOfDay`") && js.includes("WIN_OF_THE_DAY_TITLE") && js.includes("mpWinsPanel,{variant:`winOfDay`}") && js.indexOf("mpWinsPanel,{variant:`winOfDay`}") < js.indexOf("mpIndividualGrowthCard,{onOpenJournal"), "Win of the day is mounted above Individual Growth"],
@@ -316,6 +318,10 @@ if (!css.includes(".mp-brand-row") || !css.includes(".mp-profile-btn") || !css.i
 }
 if (!css.includes("dialog[open]") || !css.includes(".app:has(dialog[open]) .workspace::before")) {
   throw new Error("modeless dialogs must stay centered and leave the brand undimmed");
+}
+
+if (!css.includes(".mp-help-first") || js.split("children:[e===`AU`&&(0,A.jsx)(mpHelpFirst,{opening:mpOpening}),").length !== 2) {
+  throw new Error("Help page must open with 000 and Lifeline");
 }
 
 const extra = readdirSync(join(root, "assets")).filter(

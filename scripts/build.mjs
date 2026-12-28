@@ -1363,6 +1363,12 @@ function patchOwnerUx(source) {
   if (!next.includes("Lifeline on 13 11 14") || !next.includes("Call 000")) {
     throw new Error("Companion crisis routes missing Lifeline / 000");
   }
+  if (!next.includes("disabled:m||stopped,\"data-mp-cta\":`companion-send`") || next.split("mpReflect.detectCrisisIntent(").length < 5) {
+    throw new Error("Companion must check worrying words before it sends");
+  }
+  if (next.split("(mpHumanHelp,{onHelp:").length !== 4) {
+    throw new Error("Reflect, the Companion and the Appointment chat must share the one human help box");
+  }
   if (!next.includes("does not invent a public tunnel")) {
     throw new Error("Companion demo must not invent a public tunnel");
   }
@@ -1402,8 +1408,21 @@ function patchOwnerUx(source) {
   return next;
 }
 
+/** The Help page opens with 000 and Lifeline, above "Where are you?". Its own words stay as they are. */
+function patchHelpPage(source) {
+  const helpUi = readFileSync(join(root, "src/patches/help-page.inject.js"), "utf8").trim();
+  const start = "function $i(){let[e,t]=(0,_.useState)(`AU`);return(0,A.jsxs)(A.Fragment,{children:[";
+  return replaceOnce(
+    source,
+    start,
+    `${helpUi}\nfunction $i(){let[e,t]=(0,_.useState)(\`AU\`),mpOpening=(0,_.useRef)(!0);return(0,A.jsxs)(A.Fragment,{children:[e===\`AU\`&&(0,A.jsx)(mpHelpFirst,{opening:mpOpening}),`,
+    "help-page-first-buttons",
+  );
+}
+
 function patchCss(source) {
-  const extra = readFileSync(join(root, "src/patches/styles.css"), "utf8").trim() + "\n" + brainStyles(root);
+  const helpPage = readFileSync(join(root, "src/patches/help-page.css"), "utf8").trim();
+  const extra = readFileSync(join(root, "src/patches/styles.css"), "utf8").trim() + "\n" + helpPage + "\n" + brainStyles(root);
   const block = `/*mp-styles-start*/${extra}/*mp-styles-end*/`;
   if (source.includes("/*mp-styles-start*/")) {
     return replaceMarkedOrOnce(
@@ -1486,7 +1505,7 @@ execFileSync("node", ["--test",
 
 snapshotBaseline();
 mkdirSync(assetsDir, { recursive: true });
-const js = patchJs(readFileSync(join(vendorDir, "index-BiA2yEms.js"), "utf8"));
+const js = patchHelpPage(patchJs(readFileSync(join(vendorDir, "index-BiA2yEms.js"), "utf8")));
 const css = patchCss(readFileSync(join(vendorDir, "index-CLdVgkKd.css"), "utf8"));
 const jsFile = `index-${shortHash(js)}.js`;
 const cssFile = `index-${shortHash(css)}.css`;

@@ -6,6 +6,8 @@ function mpAppointmentChat({onHelp:t}){
   let[d,f]=(0,_.useState)(``);
   let[k,j]=(0,_.useState)(0);
   let p=(0,_.useRef)(null);
+  let sendAt=(0,_.useRef)(null);
+  let stopAt=(0,_.useRef)(null);
   let m=s.available===!0;
   (0,_.useEffect)(()=>{
     let n=!1;
@@ -39,6 +41,7 @@ function mpAppointmentChat({onHelp:t}){
     if(C.crisis){
       let k=mpReflect.appendMessage(T,{role:`note`,kind:`crisis`,text:mpReflect.CRISIS_COPY.body,at:new Date().toISOString()},globalThis.localStorage,new Date(),mpAppointment.APPOINTMENT_THREAD_STORAGE_KEY);
       k.crisis=!0;
+      stopAt.current=mpOnScreen(sendAt.current)||{top:-1,bottom:-1};
       h(k);
       return;
     }
@@ -61,6 +64,7 @@ function mpAppointmentChat({onHelp:t}){
         if(R.value.kind===`human_help`){
           k=mpReflect.appendMessage(k,{role:`note`,kind:`crisis`,text:mpReflect.CRISIS_COPY.body,at:new Date().toISOString()},globalThis.localStorage,new Date(),mpAppointment.APPOINTMENT_THREAD_STORAGE_KEY);
           k.crisis=!0;
+          stopAt.current=mpOnScreen(sendAt.current)||{top:-1,bottom:-1};
         }else if(R.value.modelDisclosure){
           k=mpReflect.appendMessage(k,{role:`note`,kind:`disclosure`,text:R.value.modelDisclosure,at:new Date().toISOString()},globalThis.localStorage,new Date(),mpAppointment.APPOINTMENT_THREAD_STORAGE_KEY);
         }
@@ -95,15 +99,7 @@ function mpAppointmentChat({onHelp:t}){
       (0,A.jsx)(mpCompanionBaseCard,{onChanged:()=>j(e=>e+1)}),
       (0,A.jsx)(`p`,{children:`Same address as Reflect. Tap Save the MindPal address on this phone. This screen will not invent a medical reply.`})
     ]}),
-    r.crisis?(0,A.jsxs)(`div`,{className:`urgent-box mp-reflect-crisis`,role:`alert`,children:[
-      (0,A.jsx)(`strong`,{children:mpReflect.CRISIS_COPY.title}),
-      (0,A.jsx)(`p`,{children:mpReflect.CRISIS_COPY.body}),
-      (0,A.jsxs)(`div`,{className:`button-row`,children:[
-        (0,A.jsx)(`a`,{className:`primary`,href:mpReflect.CRISIS_COPY.emergencyHref,children:mpReflect.CRISIS_COPY.emergencyLabel}),
-        (0,A.jsx)(`a`,{className:`secondary`,href:mpReflect.CRISIS_COPY.lifelineHref,children:mpReflect.CRISIS_COPY.lifelineLabel}),
-        (0,A.jsx)(`button`,{className:`secondary`,type:`button`,onClick:t,children:`Help me now`})
-      ]})
-    ]}):null,
+    r.crisis?(0,A.jsx)(mpHumanHelp,{onHelp:t,pressed:stopAt}):null,
     (0,A.jsxs)(`div`,{className:`mp-reflect-thread`,ref:p,role:`log`,"aria-live":`polite`,"aria-relevant":`additions`,children:[
       r.messages.length?r.messages.map(e=>(0,A.jsxs)(`article`,{className:`mp-reflect-msg mp-reflect-msg-${e.role}${e.kind?` is-${e.kind}`:``}`,children:[
         (0,A.jsx)(`p`,{className:`mp-reflect-who`,children:e.role===`user`?`You`:e.role===`assistant`?`MindPal`:`MindPal note`}),
@@ -115,7 +111,7 @@ function mpAppointmentChat({onHelp:t}){
       (0,A.jsx)(`label`,{htmlFor:`mp-appoint-input`,children:`Message MindPal`}),
       (0,A.jsx)(`textarea`,{id:`mp-appoint-input`,maxLength:mpReflect.MESSAGE_TEXT_MAX,value:a,disabled:r.crisis||l,onChange:e=>o(e.target.value),onKeyDown:b,placeholder:r.crisis?`This chat has stopped so you can use human help.`:m?`What do you want to ask your clinician?`:`Write a question to prepare. Send stays on this device until Live is connected.`}),
       (0,A.jsxs)(`div`,{className:`button-row`,children:[
-        (0,A.jsx)(`button`,{className:`primary`,type:`submit`,disabled:!mpReflect.canSendText(a)||l||r.crisis,children:l?`Sending…`:`Send`}),
+        (0,A.jsx)(`button`,{className:`primary`,type:`submit`,ref:sendAt,disabled:!mpReflect.canSendText(a)||l||r.crisis,children:l?`Sending…`:`Send`}),
         (0,A.jsx)(`button`,{className:`text-button`,type:`button`,onClick:g,disabled:!S&&!r.messages.length,children:`Clear appointment chat`})
       ]}),
       (0,A.jsx)(`p`,{className:`muted`,children:`Enter sends. Shift+Enter adds a line. Nothing is sent until you press Send.`}),

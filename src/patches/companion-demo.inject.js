@@ -1,6 +1,9 @@
 function mpCompanionPage({onHelp:e,onExercise:t,onReflect:n}){
   let[i,a]=(0,_.useState)(()=>({...mpCompanionDemo.emptyCompanionState(),status:`checking`,reason:`pending`}));
   let[o,s]=(0,_.useState)(()=>typeof mpProblems<`u`&&mpProblems.takeCompanionPrompt?mpProblems.takeCompanionPrompt()||``:``);
+  let[stopped,setStopped]=(0,_.useState)(()=>mpReflect.detectCrisisIntent(o).crisis);
+  let sendAt=(0,_.useRef)(null);
+  let stopAt=(0,_.useRef)({top:-1,bottom:-1});
   let[c,l]=(0,_.useState)(!1);
   let[f,p]=(0,_.useState)([]);
   let[m,h]=(0,_.useState)(!1);
@@ -30,7 +33,15 @@ function mpCompanionPage({onHelp:e,onExercise:t,onReflect:n}){
     try{micRef.current&&micRef.current.stop()}catch{}
     try{stopHear.current()}catch{}
   },[]);
+  // Reflect's own check. Worrying words go nowhere: they stay in the box, and human help shows.
+  function worrying(text){
+    if(!mpReflect.detectCrisisIntent(text).crisis)return!1;
+    stopAt.current=mpOnScreen(sendAt.current)||{top:-1,bottom:-1};
+    setStopped(!0);
+    return!0;
+  }
   function C(choiceId){
+    setStopped(!1);
     let next=mpCompanionDemo.applyChoice(i,choiceId);
     a(next);
     if(next.navigate===mpCompanionDemo.HELP_ROUTE)e&&e();
@@ -114,7 +125,7 @@ function mpCompanionPage({onHelp:e,onExercise:t,onReflect:n}){
   }
   async function sendLive(message, opts){
     let text=String(message||``).trim();
-    if(!text||busyRef.current)return;
+    if(!text||busyRef.current||stopped||worrying(text))return;
     busyRef.current=!0;
     let spoken=!!(opts&&opts.spoken);
     let safety=stateRef.current&&stateRef.current.choiceId||`ordinary`;
@@ -126,7 +137,7 @@ function mpCompanionPage({onHelp:e,onExercise:t,onReflect:n}){
     try{
       let result=await mpCompanion.sendCompanionChat({
         message:text,
-        safetyState:safety
+        safetyState:safety===`ordinary`?mpReflect.safetyStateForText(text):safety
       });
       if(gen!==sendGen.current)return;
       let reply=result&&result.kind===`reply`&&result.value&&result.value.reply?result.value.reply:``;
@@ -158,6 +169,7 @@ function mpCompanionPage({onHelp:e,onExercise:t,onReflect:n}){
       return;
     }
     let message=o.trim();
+    if(worrying(message))return;
     if(i.status===`live`&&message){
       if(!i.chatOpen)a(prev=>mpCompanionDemo.openLiveChat(prev));
       sendLive(message);
@@ -256,14 +268,15 @@ function mpCompanionPage({onHelp:e,onExercise:t,onReflect:n}){
           ]},msg.id||idx))}):null,
           (0,A.jsx)(`button`,{className:`secondary mp-speak-button`,type:`button`,"data-mp-cta":`companion-speak`,"aria-pressed":listening,disabled:m,onClick:toggleMic,children:listening?`Listening… tap to stop`:`Speak`}),
           micNote?(0,A.jsx)(`p`,{className:`muted`,role:`status`,children:micNote}):(0,A.jsx)(`p`,{className:`muted`,children:`Speak uses this phone’s microphone. On Chrome, you can talk instead of typing.`}),
+          stopped?(0,A.jsx)(mpHumanHelp,{onHelp:e,pressed:stopAt}):null,
           (0,A.jsxs)(`label`,{htmlFor:`companion-message`,children:[
             live?`Message MindPal`:`Note for yourself`,
             ` `,
             (0,A.jsx)(`span`,{className:`muted`,children:live?`sent when you tap Send, or when Speak finishes`:`optional · not sent until live chat is on`})
           ]}),
-          (0,A.jsx)(`textarea`,{id:`companion-message`,"data-mp-cta":`companion-message`,value:o,maxLength:2e3,disabled:m,onChange:ev=>s(ev.target.value),onKeyDown:onKey,placeholder:live?`Type, or tap Speak.`:`Write a note if you like. It stays on this phone until live chat is on.`}),
+          (0,A.jsx)(`textarea`,{id:`companion-message`,"data-mp-cta":`companion-message`,value:o,maxLength:2e3,disabled:m,readOnly:stopped,onChange:ev=>s(ev.target.value),onKeyDown:onKey,placeholder:live?`Type, or tap Speak.`:`Write a note if you like. It stays on this phone until live chat is on.`}),
           (0,A.jsxs)(`div`,{className:`button-row mp-companion-composer`,children:[
-            (0,A.jsxs)(`button`,{className:`primary`,type:`button`,disabled:m,"data-mp-cta":`companion-send`,onClick:onPrimary,children:[
+            (0,A.jsxs)(`button`,{className:`primary`,type:`button`,ref:sendAt,disabled:m||stopped,"data-mp-cta":`companion-send`,onClick:onPrimary,children:[
               mpCompanionDemo.primaryCtaLabel(i,{hasMessage:!!String(o||``).trim(),sending:m}),
               m?``:` →`
             ]}),

@@ -41,6 +41,8 @@ Fixed copy map `yi` / `Si` in the vendor bundle. Live path: `POST /mindpal/api/c
 - Click **A small exercise** — button becomes selected.
 - Click **Show practice choices** — `.chat-response` is non-empty (not a no-op).
 - Appointment / hub entry prefills then starts a session with that text still present.
+- Worrying words (Reflect's own check) are never sent, live chat on or off: Reflect's box shows with 000, Lifeline and Help me now, the words stay, and Send is off until **A small exercise** is pressed. It is a list of phrases and will miss some.
+- That box is the one Reflect uses (`mpHumanHelp`). Its heading and three buttons fill the top of the screen over the bars, and no button lies where Send was just pressed, so a second tap hits nothing. On a phone on its side the three buttons sit in one row. If there is no other room, the buttons go above the heading or side by side. On a screen too small even for that, 000 and the heading are seen first and the other two are a small scroll away, never under the old Send place. There is no time limit in any of this.
 - On Pages, badge stays deterministic. **Do not** assert Live AI.
 
 ## Known gaps
