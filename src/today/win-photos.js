@@ -76,6 +76,8 @@ export function createPhotoStore(factory = globalThis.indexedDB) {
       await run("wins", "readwrite", (s) => s.put({ ...win, text }));
     },
     remove: (id) => run("wins", "readwrite", (s) => s.delete(id)),
+    /** The latest day before `day` with a win here, or null. Reads the days only, never the photos. */
+    dayBefore: async (day) => (await run("wins", "readonly", (s) => s.index("day").openKeyCursor(globalThis.IDBKeyRange.upperBound(day, true), "prev")))?.key ?? null,
     getDraft: () => run("draft", "readonly", (s) => s.get("now")),
     setDraft: (value) => run("draft", "readwrite", (s) => s.put(value, "now")),
     clearDraft: () => run("draft", "readwrite", (s) => s.delete("now")),
@@ -111,6 +113,17 @@ export function createWinPhotos({ wins, keyOf, root = globalThis, store = create
     if (!wins.winsReadable()) throw new Error("words unreadable");
     const all = [...(await store.list(day)), ...wordWins(wins.loadWinsStore(), day)];
     return all.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+  }
+  /** The last day before today with a win: yesterday if it has one. Null when there is none. Throws when either place can't be read. */
+  async function lastDay() {
+    if (!wins.winsReadable()) throw new Error("words unreadable");
+    const { days } = wins.loadWinsStore();
+    const words = Object.keys(days).filter((key) => key < today() && days[key].length);
+    const day = [...words, await store.dayBefore(today())].filter(Boolean).sort().pop();
+    if (!day) return null;
+    const found = await list(day);
+    const pic = found.find((win) => win.photo);
+    return { day, words: `${day === yesterday() ? "Yesterday" : dayName(day)}: ${winsText(found.length)}`, pic: pic ? await asData(pic.thumb ?? pic.photo).catch(() => "") : "" };
   }
   async function change(win, text) {
     if (!win.wordsOnly) await store.change(win.id, text);
@@ -323,6 +336,8 @@ export function createWinPhotos({ wins, keyOf, root = globalThis, store = create
 
     return () => {
       flush();
+      if (look?.forHelp) look.forHelp = false;
+      else half.clear();
       gone = true;
       root.removeEventListener("pagehide", flush);
       host.replaceChildren();
@@ -331,33 +346,118 @@ export function createWinPhotos({ wins, keyOf, root = globalThis, store = create
 
   /* ---------- Looking back: one full-screen sheet. The phone's Back button steps out of it. ---------- */
   let look = null;
+  /** Words that were changed and not saved, by win. Only in this page's memory, and only while Today stays open. */
+  const half = new Map();
   const place = () => root.history.state?.mpWins ?? null;
   const go = (next, replace) => {
     const depth = (place()?.depth ?? 0) + (replace ? 0 : 1);
     root.history[replace ? "replaceState" : "pushState"]({ ...root.history.state, mpWins: { ...next, depth } }, "");
     show();
   };
-  function openLook(view) {
+  function openLook(view, day) {
     if (!look) look = buildLook();
     look.opener = doc.activeElement;
     look.drawn = "";
     // After a reload the last place is still in the history, but its sheet is gone: this one takes its place.
-    go({ view }, !look.sheet.open && !!place());
+    go(day ? { view, day } : { view }, !look.sheet.open && !!place());
+  }
+  const support = () => doc.querySelector(".top-help");
+  /** The build opens this sheet as an ordinary box, so the page behind it is put out of reach here: no key, press or screen reader finds it. Only Need support? stays on. */
+  function hideBehind(on) {
+    if (on) {
+      for (let el = support() ?? look.sheet; el && el !== doc.body; el = el.parentElement) {
+        look.hid.push(...[...el.parentElement.children].filter((other) => other !== el && other !== look.sheet && !other.inert));
+      }
+    }
+    for (const el of look.hid) el.inert = on;
+    if (!on) look.hid = [];
+  }
+  /** One step at a time: a second press before the first has happened would leave Today. */
+  function step(back) {
+    if (look.stepping) return;
+    look.stepping = true;
+    root.history.go(back);
+  }
+  /** Escape and Close. Words that were changed and not saved are never thrown away without asking. */
+  function leave(back) {
+    const box = [...look.sheet.querySelectorAll(".mp-look-edit textarea")].find((el) => el.value !== el.closest("li").querySelector(".mp-look-text").textContent);
+    if (!box || !look.full.hidden) return step(back);
+    look.asked = { back, box };
+    look.page.inert = true;
+    look.ask.hidden = false;
+    look.ask.querySelector("button").focus({ preventScroll: true });
+  }
+  /** Need support? opens at once, with no question first. This sheet goes, and half-written words are kept for later. */
+  function onHelp(event) {
+    if (!look.sheet.open || !support()?.contains(event.target)) return;
+    look.forHelp = true;
+    root.setTimeout(show); // MindPal changes the page first
+  }
+  function goOnWriting(byKey) {
+    const { box } = look.asked;
+    look.ask.hidden = true;
+    look.page.inert = false;
+    (box.isConnected && !box.hidden ? box : look.title).focus({ preventScroll: true });
+    if (byKey) box.scrollIntoView({ block: "center" }); // a finger's press never moves the page
+  }
+  /**
+   * One hold of Enter is one press. Its repeats go nowhere once the first has moved the keyboard, and never press a button again.
+   * Inside the words they still make new lines. Without a hold that began on the sheet or opened it, nothing here is touched.
+   */
+  function oneHold(event) {
+    if (!event.repeat) look.held = { on: event.target, here: look.sheet.contains(event.target) };
+    else if ((look.sheet.open || look.held?.here) && (event.target !== look.held?.on || event.target.tagName === "BUTTON")) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+  function onKey(event) {
+    if (event.key === "Enter") oneHold(event);
+    if (!look.sheet.open || event.isComposing) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.repeat) return;
+      if (look.ask.hidden) leave(-1);
+      else goOnWriting(true);
+    } else if (event.key === "Tab") {
+      look.sheet.style.scrollPaddingTop = `${look.page.firstElementChild.offsetHeight + 8}px`; // never under the sheet's own top bar
+      // Past the last button comes Need support?, then the first, and the other way round.
+      const stops = [...look.sheet.querySelectorAll("button, textarea")].filter((el) => !el.disabled && el.getClientRects().length && !el.closest("[inert]"));
+      const here = doc.activeElement;
+      const help = support();
+      const more = event.shiftKey ? 2 : 4; // DOCUMENT_POSITION_PRECEDING, _FOLLOWING
+      if (look.sheet.contains(here) && stops.some((el) => here.compareDocumentPosition(el) & more)) return;
+      event.preventDefault();
+      (help && here !== help ? help : stops.at(event.shiftKey ? -1 : 0))?.focus();
+    }
   }
   function show() {
     const at = place();
     if (!look) return;
+    look.stepping = false;
+    look.ask.hidden = true;
+    look.page.inert = false;
     if (!at) {
       if (look.sheet.open) {
         look.leaving = true;
         look.sheet.close();
         look.body.replaceChildren();
         look.drawn = "";
-        look.opener?.focus?.();
+        // MindPal sends the keyboard to the top of the page after every step back. This comes after that, so it ends on what opened the sheet.
+        const opener = look.opener?.isConnected ? look.opener : doc.querySelector("main");
+        root.requestAnimationFrame(() => {
+          if (look.sheet.open) return;
+          hideBehind(false);
+          opener?.focus({ preventScroll: true });
+        });
       }
       return;
     }
-    if (!look.sheet.open) look.sheet.showModal();
+    if (!look.sheet.open) {
+      look.sheet.showModal();
+      hideBehind(true);
+    }
     const key = `${at.view} ${at.day ?? ""}`;
     const filled = !!at.photo && !!look.full.firstElementChild; // never a full screen with no picture in it
     look.full.hidden = !filled;
@@ -377,23 +477,35 @@ export function createWinPhotos({ wins, keyOf, root = globalThis, store = create
     const body = make("div");
     const tab = (view, label) => make("button", { type: "button", textContent: label, onclick: () => { if (place()?.view !== view) go({ view }, true); } });
     const tabs = { tonight: tab("tonight", "Tonight"), days: tab("days", "Other days") };
-    const shut = make("button", { type: "button", textContent: "Close", onclick: () => root.history.go(-(place()?.depth ?? 1)) });
+    const shut = make("button", { type: "button", textContent: "Close", onclick: () => leave(-(place()?.depth ?? 1)) });
     const page = make("div", { className: "mp-look-page" }, make("nav", { className: "mp-look-top" }, tabs.tonight, tabs.days, shut), title, body);
     page.firstElementChild.setAttribute("aria-label", "Your wins");
-    const full = make("button", { type: "button", className: "mp-look-full", hidden: true, onclick: () => root.history.back() });
+    const full = make("button", { type: "button", className: "mp-look-full", hidden: true, onclick: () => step(-1) });
     full.setAttribute("aria-label", "Close photo");
-    const sheet = make("dialog", { className: "mp-look" }, page, full);
+    const ask = make("div", { className: "mp-look-ask", hidden: true }, make("p", { textContent: "The words you changed aren't saved." }), make("div", { className: "mp-wotd-row" },
+      make("button", { type: "button", className: "mp-look-main", textContent: "Go on writing", onclick: (event) => goOnWriting(event.detail === 0) }),
+      make("button", { type: "button", textContent: "Leave without them", onclick: () => {
+        for (const el of look.sheet.querySelectorAll(".mp-look-edit textarea")) half.delete(el.dataset.win);
+        step(look.asked.back);
+      } })));
+    ask.setAttribute("role", "alertdialog");
+    ask.setAttribute("aria-label", "The words you changed aren't saved.");
+    ask.style.cssText = "position:fixed;inset:auto 0 0;z-index:2;max-height:calc(100% - var(--mp-bar));overflow:auto;padding:16px 16px max(16px,env(safe-area-inset-bottom));background:#1a2620;border-top:1.5px solid #2b382f";
+    ask.firstElementChild.style.fontSize = "1rem"; // grows with the letters
+    const sheet = make("dialog", { className: "mp-look" }, page, full, ask);
     sheet.setAttribute("aria-label", "Your wins");
-    // Escape on a computer, the phone's own Back on Android: both step back once.
-    sheet.addEventListener("keydown", (event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); root.history.back(); } });
-    sheet.addEventListener("cancel", (event) => { event.preventDefault(); root.history.back(); });
+    // Escape on a computer, the phone's own Back on Android: both step back once. Escape works wherever the keyboard is.
+    doc.addEventListener("keydown", onKey, true);
+    doc.addEventListener("click", onHelp, true);
+    sheet.addEventListener("cancel", (event) => { event.preventDefault(); leave(-1); });
     sheet.addEventListener("close", () => {
+      if (!look.leaving) hideBehind(false);
       if (!look.leaving && place()) root.history.go(-place().depth);
       look.leaving = false;
     });
     doc.body.append(sheet);
     root.addEventListener("popstate", show);
-    return { sheet, page, title, body, tabs, full, drawn: "", turn: 0, opener: null, photoFrom: null, leaving: false };
+    return { sheet, page, title, body, tabs, full, ask, asked: null, held: null, hid: [], stepping: false, drawn: "", turn: 0, opener: null, photoFrom: null, leaving: false, forHelp: false };
   }
   const setTabs = (view) => {
     for (const [name, button] of Object.entries(look.tabs)) {
@@ -410,25 +522,31 @@ export function createWinPhotos({ wins, keyOf, root = globalThis, store = create
 
   function winItem(win) {
     const item = make("li");
-    const name = win.text || `Photo from ${win.clock}`;
+    const name = () => win.text || `Photo from ${win.clock}`;
+    // A screen reader hears these, so they say the words as they are now.
+    const nameButtons = () => {
+      item.querySelector(".mp-look-photo")?.setAttribute("aria-label", `Fill the screen: ${name()}`);
+      edit.setAttribute("aria-label", `Change: ${name()}`);
+    };
     if (win.photo) {
-      const img = picture(win.photo, win.text ? "" : name);
+      const img = picture(win.photo, win.text ? "" : name());
       const open = make("button", { type: "button", className: "mp-look-photo", onclick: () => {
         look.photoFrom = open;
-        look.full.replaceChildren(make("img", { alt: name, src: img.src }));
+        look.full.replaceChildren(make("img", { alt: name(), src: img.src }));
         go({ ...place(), photo: true });
         look.full.focus();
       } }, img);
-      open.setAttribute("aria-label", `Fill the screen: ${name}`);
       item.append(open);
     }
     const text = make("p", { className: "mp-look-text", textContent: win.text, hidden: !win.text });
     const edit = make("button", { type: "button", className: "mp-look-quiet", textContent: "Change" });
-    edit.setAttribute("aria-label", `Change: ${name}`);
     const foot = make("div", { className: "mp-look-foot" }, make("time", { textContent: win.clock }), edit);
     item.append(text, foot);
+    nameButtons();
     edit.onclick = () => {
-      const box = make("textarea", { value: win.text });
+      const box = make("textarea", { value: half.get(win.id) ?? win.text });
+      box.dataset.win = win.id;
+      box.oninput = () => half.set(win.id, box.value);
       if (win.wordsOnly) box.maxLength = wins.WIN_TEXT_MAX;
       box.setAttribute("aria-label", "Words for this win");
       const wrong = note("", true);
@@ -441,7 +559,7 @@ export function createWinPhotos({ wins, keyOf, root = globalThis, store = create
       const panel = make("div", { className: "mp-look-edit" }, box, wrong, row);
       const busy = (on) => { for (const b of panel.querySelectorAll("button")) b.disabled = on; };
       const fail = (line) => { say(wrong, line); busy(false); };
-      const close = () => { panel.remove(); foot.hidden = false; text.hidden = !win.text; edit.focus(); };
+      const close = () => { half.delete(win.id); panel.remove(); foot.hidden = false; text.hidden = !win.text; edit.focus(); };
       text.hidden = foot.hidden = true;
       item.append(panel);
       box.focus();
@@ -454,6 +572,7 @@ export function createWinPhotos({ wins, keyOf, root = globalThis, store = create
         try { await change(win, words); } catch { return fail("Not saved. Your words are still here. Try again."); }
         win.text = words;
         text.textContent = words;
+        nameButtons(); // before the keyboard is back on Change
         close();
       };
       drop.onclick = () => {
@@ -572,5 +691,5 @@ export function createWinPhotos({ wins, keyOf, root = globalThis, store = create
     return new root.Blob(parts, type);
   }
 
-  return { list, mountAdd, openLook, asData };
+  return { list, lastDay, mountAdd, openLook, asData };
 }

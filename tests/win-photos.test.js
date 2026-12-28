@@ -23,6 +23,13 @@ describe("wins with photos", () => {
     assert.equal(escapeHtml('<b>"&'), "&#60;b&#62;&#34;&#38;");
   });
 
+  it("names the last day with wins from the days alone, never reading every photo, and writes nothing", () => {
+    const part = source.slice(source.indexOf("async function lastDay()"), source.indexOf("async function change("));
+    assert.match(part, /store\.dayBefore\(today\(\)\)/);
+    assert.doesNotMatch(part, /saveWins|addWin|changeWin|dropWin|\.put\(|\.add\(|\.delete\(|setDraft|setTimeout|setInterval/);
+    assert.match(source, /dayBefore: async \(day\) => \(await run\("wins", "readonly"/);
+  });
+
   it("has nothing that listens, and never points to a microphone", () => {
     assert.doesNotMatch(source, /speak|speech|microphone|\bmic\b|voice|google|listen(?!er)|getUserMedia|\baudio\b/i);
     const css = read("src/patches/styles.css");

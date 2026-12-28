@@ -202,6 +202,7 @@ function mpWinsPanel({variant:e=`hub`,onOpenJournal:t}){
   let[n,r]=(0,_.useState)(()=>mpWins.winsForDate(mpWins.loadWinsStore())),[i,a]=(0,_.useState)(``),[o,s]=(0,_.useState)(``);
   function c(){mpWinPhotos.list(mpCalendar.civilDateKey(new Date())).then(r,()=>r(mpWins.winsForDate(mpWins.loadWinsStore())))}
   (0,_.useEffect)(()=>{function e(){c()}return c(),window.addEventListener(`mindpal-wins-change`,e),()=>window.removeEventListener(`mindpal-wins-change`,e)},[]);
+  (0,_.useEffect)(()=>{if(e===`winOfDay`)return mpOnReturn(c)},[]);
   function l(){
     let e=mpWins.addWin(i);
     if(!e.item){s(`Write a few words first — a cup of tea counts.`);return}
@@ -222,6 +223,7 @@ function mpWinsPanel({variant:e=`hub`,onOpenJournal:t}){
       (0,A.jsx)(`h2`,{children:mpWins.WIN_OF_THE_DAY_TITLE}),
       (0,A.jsx)(`p`,{children:mpWins.WIN_OF_THE_DAY_LEDE}),
       (0,A.jsx)(`p`,{className:`muted mp-wins-count`,children:n.length?n.length===1?`1 saved today.`:`${n.length} saved today.`:mpWins.WIN_OF_THE_DAY_EMPTY}),
+      (0,A.jsx)(mpWinsBefore,{}),
       (0,A.jsx)(mpWinAdd,{})
     ]});
   }
@@ -251,6 +253,62 @@ function mpWinsPanel({variant:e=`hub`,onOpenJournal:t}){
       t&&(e===`nudge`||e===`problem`)?(0,A.jsx)(`button`,{className:`secondary`,type:`button`,onClick:t,children:`Add a win in Journal`}):null
     ]}),
     o?(0,A.jsx)(`p`,{role:`status`,children:o}):null
+  ]});
+}
+/** Coming back to MindPal: midnight may have passed since. */
+function mpOnReturn(e){
+  function t(){document.visibilityState===`visible`&&e()}
+  return document.addEventListener(`visibilitychange`,t),window.addEventListener(`focus`,t),()=>{document.removeEventListener(`visibilitychange`,t),window.removeEventListener(`focus`,t)};
+}
+/** One line for the last day with wins, so yesterday's never look gone. A tap opens that day. Nothing when there are none. */
+function mpWinsBefore(){
+  let[e,t]=(0,_.useState)(null);
+  return(0,_.useEffect)(()=>{
+    let e=0;
+    function n(){let n=++e;mpWinPhotos.lastDay().then(r=>{n===e&&t(r)},()=>{n===e&&t({bad:!0})})}
+    n();
+    let r=mpOnReturn(n);
+    return window.addEventListener(`mindpal-wins-change`,n),()=>{e=-1,r(),window.removeEventListener(`mindpal-wins-change`,n)};
+  },[]),e?e.bad?(0,A.jsx)(`p`,{children:`Your earlier wins couldn't be opened just now. Nothing has been removed.`}):(0,A.jsxs)(`button`,{className:`secondary mp-wins-before`,type:`button`,onClick:()=>mpWinPhotos.openLook(`day`,e.day),children:[
+    e.pic?(0,A.jsx)(`img`,{src:e.pic,alt:``}):null,
+    (0,A.jsx)(`span`,{children:e.words})
+  ]}):null;
+}
+/** How many notes the journal has kept on this device. It only counts them, and never makes the store when there is none. */
+function mpCountKeptNotes(){
+  return new Promise((e,t)=>{
+    if(!window.indexedDB)return e(0);
+    let n=window.indexedDB.open(`mindpal-private-diary-v1`,1),r=!1;
+    n.onupgradeneeded=()=>{r=!0,n.transaction.abort()};
+    n.onerror=()=>r?e(0):t(n.error);
+    n.onblocked=()=>t(new Error(`blocked`));
+    n.onsuccess=()=>{
+      let r=n.result,i;
+      try{i=r.transaction(`entries`,`readonly`).objectStore(`entries`).count()}catch(e){return r.close(),t(e)}
+      i.onsuccess=()=>{r.close(),e(i.result)},i.onerror=()=>{r.close(),t(i.error)}
+    };
+  });
+}
+/**
+ * The journal opens on Session only, so it says when notes are kept, and one press opens them (IN10-685). A finger's press never
+ * moves the page: the answer stands where the button was, in a box as tall as before (a), so a second tap presses nothing. A key goes to the list.
+ */
+function mpKeptNotes({mode:e,busy:t,onOpen:n}){
+  let[r,i]=(0,_.useState)(0),[a,o]=(0,_.useState)(0),s=e===`session`;
+  (0,_.useEffect)(()=>{
+    if(!s)return;
+    let e=!0;
+    return i(0),o(0),mpCountKeptNotes().then(t=>{e&&i(t)},()=>{e&&i(-1)}),()=>{e=!1};
+  },[s]);
+  if(!r||!s&&!a)return null;
+  let c=r<0?`MindPal couldn’t check for notes kept on this device just now. Nothing has been removed.`:a?`What you kept is open now, under Your notes, further down this page.`:r===1?`1 note is kept on this device. It hasn’t gone.`:`${r} notes are kept on this device. They haven’t gone.`;
+  return(0,A.jsxs)(`div`,{className:`mp-kept-notes`,style:{minHeight:a||void 0},children:[
+    (0,A.jsx)(`p`,{role:`status`,children:c}),
+    s&&r>0?(0,A.jsx)(`button`,{className:`secondary`,type:`button`,disabled:t,onClick:async e=>{
+      let t=e.detail===0,r=e.currentTarget.parentElement.offsetHeight;
+      if(!await n())return i(-1);
+      o(r),t&&requestAnimationFrame(()=>{let e=document.getElementById(`mp-your-notes`);e?.focus({preventScroll:!0}),e?.scrollIntoView({block:`start`})})
+    },children:`Open my kept notes`}):null
   ]});
 }
 function mpWinAdd(){
