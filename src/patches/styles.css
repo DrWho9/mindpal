@@ -24,7 +24,7 @@ button.video-card:focus-visible{outline-offset:4px;outline:3px solid #a05a32}
 @media (width<=900px){.maddy-video-grid{grid-template-columns:1fr}}
 
 .app.mp-signin-shell .sidebar nav,
-.app.mp-signin-shell .sidebar-bottom,
+.app.mp-signin-shell .sidebar-bottom > :not(.help-nav),
 .app.mp-signin-shell .demo-banner,
 .app.mp-signin-shell .bottom-nav{display:none}
 
