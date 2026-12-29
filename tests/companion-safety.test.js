@@ -28,6 +28,18 @@ describe("the Companion's check for worrying words", () => {
     assert.match(box, /querySelectorAll\(`a,button`\)/);
     assert.doesNotMatch(box, /setTimeout|setInterval|Date\.now|performance\.now|timeStamp/);
   });
+  it("fills the screen without asking its column for more room, so the column beside the Companion's picture cannot push it off the left edge", () => {
+    const box = reflect.slice(reflect.indexOf("function mpHumanHelp("), reflect.indexOf("function mpReflectPage("));
+    const fill = box.slice(box.indexOf("let c=r.getBoundingClientRect(),left="), box.indexOf("r.style.minHeight="));
+    for (const [left, width, screen] of [[20, 280, 320], [73, 827, 915], [512.5, 330.25, 915], [560, 380, 1000]]) {
+      const style = {}, r = { style, getBoundingClientRect: () => ({ left, width }) };
+      new Function("r", "u", "window", `{${fill}`)(r, screen, { scrollX: 0 });
+      assert.equal(parseFloat(style.marginLeft), -left);
+      assert.equal(parseFloat(style.width), screen);
+      assert.ok(Math.abs(parseFloat(style.marginLeft) + parseFloat(style.width) + parseFloat(style.marginRight) - width) < .001, "the room it had before");
+    }
+    assert.match(box, /r\.style\.marginLeft=r\.style\.marginRight=r\.style\.width=``;/, "measured afresh each time");
+  });
   it("sits in front of the one line that sends", () => {
     const send = companion.slice(companion.indexOf("async function sendLive("));
     assert.ok(send.indexOf("worrying(text)") > 0 && send.indexOf("worrying(text)") < send.indexOf("sendCompanionChat("));

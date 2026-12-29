@@ -23,7 +23,7 @@ const PAGES = {
   Reflect: { typing: "#mp-reflect-input", send: '.mp-reflect-composer button[type="submit"]' },
   "Body, food and wellbeing": { typing: "#mp-appoint-input", send: '.mp-appoint-chat .mp-reflect-composer button[type="submit"]' },
 };
-const SCREENS = { upright: [[320, 568], [390, 740], [320, 693], [390, 844]], "on its side": [[568, 320], [640, 360], [844, 390]] };
+const SCREENS = { upright: [[320, 568], [390, 740], [320, 693], [390, 844]], "on its side": [[568, 320], [640, 360], [844, 390], [915, 412], [1000, 480]] };
 /** IN10-466: nearly square and tiny, as with a keyboard open. */
 const TINY = [[320, 300], [320, 320], [320, 340], [320, 360], [320, 380], [390, 450]];
 const LETTERS = { "normal letters": {}, "a true double": { double: true }, "text-only zoom 200%": { zoom: true } };
