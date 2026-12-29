@@ -12,6 +12,8 @@ if (!jsName || !cssName) throw new Error("index.html missing hashed assets");
 const jsPath = join(root, "assets", jsName);
 execFileSync("node", ["--check", jsPath], { cwd: root });
 const js = readFileSync(jsPath, "utf8");
+const policy = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/i)?.[1].replaceAll("&#39;", "'");
+const connections = policy?.split(";").map(rule => rule.trim()).filter(rule => /^connect-src\b/i.test(rule));
 const checks = [
   [html.includes('src="/mindpal/assets/'), "index.html keeps /mindpal/ JS path"],
   [html.includes('href="/mindpal/assets/'), "index.html keeps /mindpal/ CSS path"],
@@ -229,7 +231,7 @@ const checks = [
   [js.includes("Clear appointment chat") && js.includes("mp-appoint-input"), "Appointment chat has Send/Enter composer and a clear control"],
   [js.includes("function mpCompanionBaseCard(") && js.includes("persistCompanionBase"), "Companion base can be pasted into localStorage"],
   [!/\btrycloudflare\.com\b/.test(js) && !js.includes("127.0.0.1:8787"), "companion base is not hard-coded to a tunnel or local port"],
-  [html.includes("http://127.0.0.1:*") && html.includes("http://localhost:*") && html.includes("http://[::1]:*"), "CSP allows a pasted loopback companion"],
+  [connections?.length === 1 && connections[0] === "connect-src 'self' https://bible-api.com https://mindpal-companion.steps2life-and-flawless-aesthestics.workers.dev", "page connection sources match the approved list"],
   [!html.includes("trycloudflare.com") && !html.includes("127.0.0.1:8787"), "index.html does not bake a Live URL"],
   [js.includes("function mpCompanionPage(") && js.includes("mp-practice-card"), "interactive Companion demo is present"],
   [js.includes("t===`Companion`&&(0,A.jsx)(mpCompanionPage,{onHelp:()=>I(`Get support`),onExercise:y,onReflect:()=>I(`Reflect`)}"), "Companion route mounts the interactive demo"],

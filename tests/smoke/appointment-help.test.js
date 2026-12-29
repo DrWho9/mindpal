@@ -17,7 +17,7 @@ try {
 } catch {
   chromium = null;
 }
-const LIVE = "http://127.0.0.1:8799";
+const LIVE = "/mindpal/"; // Same-origin fixture intercepted by page.route.
 const WORRYING = "Example only: I want to end my life";
 const PLACE = "Body, food and wellbeing";
 const PAGES = { [PLACE]: { typing: "#mp-appoint-input", send: '.mp-appoint-chat .mp-reflect-composer button[type="submit"]' } };
