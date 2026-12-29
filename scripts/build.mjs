@@ -1091,10 +1091,19 @@ function patchOwnerUx(source) {
     "className:`app${a===`adult`&&mpShowSignInGate()?` mp-signin-shell`:``}`,children:[(0,A.jsx)(`a`,{className:`skip`",
     "signin-shell-class",
   );
+  // Keep the setup step mounted through Help so browser Back restores its local state.
+  next = replaceOnce(
+    next,
+    "ne?(0,A.jsxs)(`section`,{className:`onboarding`,",
+    "ne||a!==`adult`&&t===`Get support`?(0,A.jsx)(mpSetupPage,{help:!ne,children:(0,A.jsxs)(`section`,{className:`onboarding`,",
+    "welcome-help",
+  );
   next = replaceOnce(
     next,
     "try`)})]}):(0,A.jsxs)(A.Fragment,{children:[a===`adult`&&(0,A.jsxs)(A.Fragment,{children:[(0,A.jsx)($r,{active:t===`Body, food and wellbeing`",
-    "try`)})]}):a===`adult`&&mpShowSignInGate()?(0,A.jsx)(mpSignInPage,{onSignedIn:()=>{mpSetAuthed(!0),I(`Today`)}}):(0,A.jsxs)(A.Fragment,{children:[a===`adult`&&(0,A.jsxs)(A.Fragment,{children:[(0,A.jsx)($r,{active:t===`Body, food and wellbeing`",
+    "try`)})]})}):a===`adult`&&mpShowSignInGate()?" +
+      "(0,A.jsx)(mpSetupPage,{help:t===`Get support`,children:(0,A.jsx)(mpSignInPage,{onSignedIn:()=>{mpSetAuthed(!0),I(`Today`)}})})" +
+      ":(0,A.jsxs)(A.Fragment,{children:[a===`adult`&&(0,A.jsxs)(A.Fragment,{children:[(0,A.jsx)($r,{active:t===`Body, food and wellbeing`",
     "signin-gate",
   );
   next = replaceOnce(

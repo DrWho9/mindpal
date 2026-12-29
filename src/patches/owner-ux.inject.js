@@ -137,6 +137,13 @@ function mpProfilePrefQuestions({mode:e=`setup`,onDone:t}){
     s?(0,A.jsx)(`p`,{role:`status`,children:s}):null
   ]});
 }
+// The existing Help page is the only route shown over an unfinished setup step.
+function mpSetupPage({help,children}){
+  return(0,A.jsxs)(A.Fragment,{children:[
+    (0,A.jsx)(`div`,{hidden:help,style:{display:help?`none`:`contents`},children}),
+    help&&(0,A.jsx)($i,{})
+  ]});
+}
 function mpSignInPage({onSignedIn:e}){
   let[t,n]=(0,_.useState)(``),[r,i]=(0,_.useState)(``),[a,o]=(0,_.useState)(``),[s,c]=(0,_.useState)(``),[l,u]=(0,_.useState)(!1),[d,f]=(0,_.useState)(()=>{try{return Tt()}catch{return[]}}),[p,m]=(0,_.useState)(()=>mpNeedsFaithSetup()),[profileAsk,setProfileAsk]=(0,_.useState)(()=>!mpNeedsFaithSetup()&&mpNeedsProfileSetup());
   function h(g){
