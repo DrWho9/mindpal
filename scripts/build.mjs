@@ -896,6 +896,30 @@ function patchOwnerUx(source) {
 
   next = replaceOnce(
     next,
+    "(0,A.jsx)(`textarea`,{ref:T,id:`diary-body`,",
+    "(0,A.jsx)(`textarea`,{ref:T,id:`diary-body`,\"aria-describedby\":`mp-diary-keep`,",
+    "journal-keep-heard",
+  );
+  next = replaceOnce(
+    next,
+    "(0,A.jsxs)(`div`,{className:`editor-footer`,children:[(0,A.jsxs)(`span`,{children:[n.length",
+    "(0,A.jsx)(`p`,{id:`mp-diary-keep`,className:`mp-diary-keep`,children:c===`device`?`Saved notes stay on this browser until you delete them or clear its data. When you open MindPal again, press Save on this device to see them.`:`Your notes go when MindPal closes or reloads, even after you press Save note. To keep them, first press Save on this device, near the top of this page.`}),(0,A.jsxs)(`div`,{className:`editor-footer`,children:[(0,A.jsxs)(`span`,{children:[n.length",
+    "journal-keep-line",
+  );
+  next = replaceOnce(
+    next,
+    "Clearing browser data can remove them.`}),(0,A.jsxs)(`div`,{className:`button-row`,",
+    "Clearing browser data can remove them.`}),(0,A.jsx)(mpKeptNotes,{mode:c,busy:o,onOpen:async()=>(await E(`device`),Pi.mode===`device`)}),(0,A.jsxs)(`div`,{className:`button-row`,",
+    "journal-kept-notes",
+  );
+  next = replaceOnce(
+    next,
+    "(0,A.jsxs)(`h2`,{children:[`Your notes `,",
+    "(0,A.jsxs)(`h2`,{id:`mp-your-notes`,tabIndex:-1,children:[`Your notes `,",
+    "journal-kept-notes-place",
+  );
+  next = replaceOnce(
+    next,
     "t===`Focus`&&(0,A.jsx)(Hr,{onExercise:y,onDiary:e=>{C(e),I(`My diary`)},onHelp:()=>I(`Get support`),onCompanion:()=>I(`Companion`)}),t===`My diary`&&(0,A.jsx)(Yi,{",
     "t===`Profile`&&(0,A.jsx)(mpProfilePage,{}),t===`Book`&&(0,A.jsx)(mpYourBooksPage,{}),t===`Readings`&&(0,A.jsx)(mpReadingsPage,{}),t===`Team morning`&&(0,A.jsx)(mpTeamRitualPage,{onToday:()=>I(`Today`),onReadings:()=>I(`Readings`)}),t===`Later`&&(0,A.jsx)(mpLaterPage,{onExercise:y,onFocus:()=>I(`Focus`)}),t===`Evening`&&(0,A.jsx)(mpEveningPage,{onJournal:()=>{C(`Before sleep, I noticed…`),I(`My diary`)}}),t===`Focus`&&(0,A.jsx)(`div`,{className:`mp-lane mp-lane-focus`,children:(0,A.jsx)(Hr,{onExercise:y,onDiary:e=>{C(e),I(`My diary`)},onHelp:()=>I(`Get support`),onCompanion:()=>I(`Companion`)})}),t===`My diary`&&(0,A.jsxs)(`div`,{className:`mp-lane mp-lane-journal`,children:[(0,A.jsx)(mpWinsPanel,{variant:`journal`}),(0,A.jsx)(Yi,{",
     "lane-pages",
