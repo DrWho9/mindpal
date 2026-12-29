@@ -13,7 +13,7 @@ try {
 } catch {
   chromium = null;
 }
-const LIVE = "http://127.0.0.1:8799";
+const LIVE = "/mindpal/"; // Same-origin fixture intercepted by page.route.
 const WORRYING = "Example only: I want to end my life";
 const OTHERS = "Example only: I am going to hurt someone";
 const ORDINARY = "Example only: I had a long day and want a walk";
