@@ -206,7 +206,7 @@ test("both themes, narrow, landscape, desktop and doubled letters fit the diary 
   await close();
 });
 
-test("reading type, dark controls, Talk to diary and keyboard support", async t => {
+test("reading type, controls on a phone set to dark, Talk to diary and keyboard support", async t => {
   const { page, close } = await open("off", "My diary", 1280, 900, "dark");
   try {
     await page.locator("#mp-win-journal").fill("Invented win");
@@ -256,7 +256,7 @@ test("reading type, dark controls, Talk to diary and keyboard support", async t 
         assert.ok(weights.length && weights.every(w => w === "650"), selector + " " + weights);
       }
     });
-    await t.test("dark controls and placeholders pass 4.5 to 1 on every panel colour", async () => {
+    await t.test("controls and placeholders pass 4.5 to 1 on every panel colour", async () => {
       const checked = await page.locator(".mp-lane-journal :is(.mp-wins-journal, .storage-choice, .diary-editor, .diary-aside, .note, .search) :is(button, input, textarea)").evaluateAll(nodes => {
         function luminance(rgb) {
           const [r, g, b] = rgb.match(/[\d.]+/g).map(Number).map(x => x / 255)

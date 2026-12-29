@@ -32,3 +32,7 @@ test("the diary helper requires a strict boolean to opt in", async () => {
     assert.equal(addDiaryLookStyles(original, { on }) === original, true, String(on));
   }
 });
+
+test("a phone set to dark gets the same warm page, since MindPal's pages have no dark version", () => {
+  assert.doesNotMatch(source("src/diary-look/pages.css") + source("src/bar-tops/bar-tops.css"), /prefers-color-scheme/);
+});

@@ -1,5 +1,6 @@
 /* Piece 5. Use Today's local faces when available, system fonts otherwise.
-   The page top, Talk to diary, consent dialogs and the support bar retain their own styles. */
+   The page top, Talk to diary, consent dialogs and the support bar retain their own styles.
+   MindPal's pages have no dark version, so these have none either. */
 .mp-lane-journal,
 dialog.mp-look[open] .mp-look-page {
   --journal-display: "MP Newsreader", Georgia, serif;
@@ -14,17 +15,6 @@ dialog.mp-look[open] .mp-look-page {
   --journal-edge: #99634d;
   --journal-sky: linear-gradient(155deg, #f5b795, #fbd2b6 72%, #ffe3c6);
 }
-@media (prefers-color-scheme: dark) {
-  .mp-lane-journal {
-    --journal-ink: #ffe3d2;
-    --journal-soft: #f3c5a9;
-    --journal-paper: #3d1d15;
-    --journal-field: #2a130e;
-    --journal-edge: #c2876e;
-    --journal-sky: linear-gradient(155deg, #1e0d0a, #4a2118 72%, #2a130e);
-  }
-}
-
 /* Keep the original grid, including the existing small-screen rules for the aside. */
 .mp-lane-journal :is(.mp-wins-journal, .storage-choice, .diary-editor, .diary-aside, .note, .search) {
   box-sizing: border-box;

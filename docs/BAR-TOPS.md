@@ -1,6 +1,6 @@
 # MindPal new look, piece 3
 
-The bar and page headings use CSS only. The switch in `src/bar-tops/switch.js` is ON, and OFF takes the styles out at the next build. There is no application script, storage key, new control, font file or external address. The existing desktop sidebar, Today greeting, sign-in, support screen and dialog titles keep their own styles. The five existing mobile tabs can wrap as whole controls at large text sizes.
+The bar and page headings use CSS only. The switch in `src/bar-tops/switch.js` is ON. To take the styles out, set it to false together with the test that says it is ON, then build. There is no application script, storage key, new control, font file or external address. The existing desktop sidebar, Today greeting, sign-in, support screen and dialog titles keep their own styles. The five existing mobile tabs can wrap as whole controls at large text sizes.
 
 ## In the build
 

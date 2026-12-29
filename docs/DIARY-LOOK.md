@@ -1,6 +1,6 @@
 # My diary and win sheets · Piece 5
 
-This change is ON, by `src/diary-look/switch.js`, and OFF takes it out at the next build. It adds CSS to the existing diary panels, note editor, saved notes and the Tonight and Other days sheets. It leaves the live controls and text in place. No app JavaScript, data handling, requests, fonts, build list or menu changes are included.
+This change is ON, by `src/diary-look/switch.js`. To take it out, set that to false together with the test that says it is ON, then build. It adds CSS to the existing diary panels, note editor, saved notes and the Tonight and Other days sheets. It leaves the live controls and text in place. No app JavaScript, data handling, requests, fonts, build list or menu changes are included.
 
 ## In the build
 

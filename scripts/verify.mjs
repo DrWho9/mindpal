@@ -21,6 +21,7 @@ const connections = policy?.split(";").map(rule => rule.trim()).filter(rule => /
 const styles = readFileSync(join(root, "assets", cssName), "utf8");
 const checks = [
   [styles.split(addBarTopStyles("", { on: true })).length - 1 === Number(BAR_TOPS_ON), "the look of the bars and titles goes with its switch, once"],
+  [styles.endsWith(addDiaryLookStyles(addBarTopStyles(""))), "the look's later pieces are the last styles, the bars before the diary"],
   [styles.split(addDiaryLookStyles("", { on: true })).length - 1 === Number(DIARY_LOOK_ON), "the look of the diary and win pages goes with its switch, once"],
   [html.includes('src="/mindpal/assets/'), "index.html keeps /mindpal/ JS path"],
   [html.includes('href="/mindpal/assets/'), "index.html keeps /mindpal/ CSS path"],

@@ -30,3 +30,7 @@ test("the built styles are the ones without the look's later pieces, then this o
   // The build runs these before it writes its files, so the last ones may be from before. scripts/verify.mjs looks at the new ones.
   if (built !== base) assert.equal(built, base + pieces.bars + pieces.diary);
 });
+
+test("the bar's styles have no rules inside rules, which older phones skip", () => {
+  assert.doesNotMatch(read("src/bar-tops/bar-tops.css"), /&/);
+});
