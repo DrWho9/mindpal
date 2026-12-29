@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import test, { describe, it } from "node:test";
 import { addSolitaire, solitaireStyles } from "../src/cards/build-step.mjs";
 import { deal, move, suits, turn, won } from "../src/cards/rules.mjs";
+import { runInNewContext } from "node:vm";
 import { SOLITAIRE_ON } from "../src/cards/switch.js";
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8"), sha = (text) => createHash("sha256").update(text).digest("hex");
@@ -63,5 +64,32 @@ describe("solitaire, the game that passed", () => {
   it("it starts no program, sends nothing, keeps nothing, and promises nothing about health", () => {
     const all = [...readdirSync(new URL("../src/cards", import.meta.url)).map((name) => read(`../src/cards/${name}`)), read("../src/patches/cards.inject.js")].join("\n"); assert.doesNotMatch(all, /serviceWorker|caches\b|fetch\(|localStorage|sessionStorage|indexedDB|https?:|WebSocket|sendBeacon/);
     assert.doesNotMatch(read("../src/patches/cards.inject.js"), /anxi|depress|stress|sleep|treat|cure|heal|symptom|therap|calm|streak|point|score/i);
+  });
+});
+
+describe("after Back to Explore, the second tap on that place", () => {
+  const source = read("../src/patches/cards.inject.js"), left = source.slice(source.indexOf("function mpCardsLeft("), source.indexOf("function mpCardsPage("));
+  /** Presses Back at 100, 100, then taps the thing that's there by then. Says whether the tap got through. */
+  function tap(text, { href = null, after = 300, x = 100, detail = 1, helpPage = false } = {}) {
+    let guard = null, stopped = false;
+    const window = { addEventListener: (kind, does) => { guard = does; }, removeEventListener: () => {} };
+    const document = { querySelector: (what) => (what === ".mp-help-first" && helpPage ? {} : null) };
+    runInNewContext(`${left};mpCardsLeft(press)`, { window, document, setTimeout: () => 0, press: { detail: 1, timeStamp: 1000, clientX: 100, clientY: 100 } });
+    const on = { textContent: text, getAttribute: (name) => (name === "href" ? href : null) };
+    guard({ target: { closest: () => on }, timeStamp: 1000 + after, detail, clientX: x, clientY: 100, preventDefault: () => { stopped = true; }, stopImmediatePropagation: () => {} });
+    return !stopped;
+  }
+  it("opens no card for a second and a half, there and nowhere else", () => {
+    for (const after of [60, 300, 900, 1400]) assert.equal(tap("Breathing", { after }), false, `${after}`);
+    assert.equal(tap("A page", { href: "#Later" }), false);
+    assert.equal(tap("Breathing", { after: 1600 }), true);
+    assert.equal(tap("Breathing", { x: 140 }), true);
+    assert.equal(tap("Breathing", { detail: 0 }), true, "a key or a screen reader");
+  });
+  it("whatever calls or texts answers at once, whatever its words say, and so does everything on the help page", () => {
+    // Each number stands on the help page as it is written there.
+    for (const [text, href] of [["13 11 14", "tel:131114"], ["Text 0477 13 11 14", "sms:0477131114"], ["Call 000", "tel:000"], ["Lifeline", "tel:131114"], ["Need support?", null], ["Get support", null]])
+      for (const after of [15, 60, 300, 900, 1400]) assert.equal(tap(text, { href, after }), true, `${text} after ${after}`);
+    for (const text of ["United States", "Copy", "Back to Today"]) assert.equal(tap(text, { helpPage: true }), true, text);
   });
 });

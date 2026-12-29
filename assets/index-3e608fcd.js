@@ -22433,14 +22433,16 @@ function mpCardsPresses(page){
 }
 /**
  * After Back to Explore, a second tap on the same place would open the card that's there by then (IN10-1122). For a second and a half that one
- * place opens nothing. Anywhere else, the keyboard, the bars at the top and bottom, and every way to help answer at once.
+ * place opens nothing. Anywhere else, the keyboard, the bars at the top and bottom, and every way to help answer at once: whatever calls or
+ * texts, whatever its words say, and everything on the help page.
  */
 function mpCardsLeft(press){
   if(!press.detail)return;
   let LONG=1500,NEAR=30,until=press.timeStamp+LONG,{clientX:x,clientY:y}=press;
   let second=event=>{
     let on=event.target.closest?.(`main button,main a,main summary,main label,main input,main select`);
-    if(event.timeStamp>=until||!event.detail||!on||Math.hypot(event.clientX-x,event.clientY-y)>=NEAR||/support|help|call|lifeline|000/i.test(on.textContent))return;
+    if(event.timeStamp>=until||!event.detail||!on||Math.hypot(event.clientX-x,event.clientY-y)>=NEAR)return;
+    if(/^(tel|sms):/i.test(on.getAttribute(`href`)||``)||/support|help|call|lifeline|000/i.test(on.textContent)||document.querySelector(`.mp-help-first`))return;
     event.preventDefault();event.stopImmediatePropagation();
   };
   window.addEventListener(`click`,second,!0);setTimeout(()=>window.removeEventListener(`click`,second,!0),LONG);

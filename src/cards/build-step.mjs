@@ -20,7 +20,7 @@ return()=>leaving.forEach(does=>does());
 }
 
 export function addSolitaire(app, { on = SOLITAIRE_ON } = {}) {
-  if (!on) return app;
+  if (on !== true) return app;
   if (app.includes("var mpCards=")) throw new Error("Solitaire: already in this build");
   const places = [
     ["code", "function Lr(e=new Date)", (at) => `${game()}\n${source("../patches/cards.inject.js")}\n${at}`],
@@ -38,5 +38,5 @@ export function addSolitaire(app, { on = SOLITAIRE_ON } = {}) {
 }
 
 export function solitaireStyles({ on = SOLITAIRE_ON } = {}) {
-  return on ? `\n${source("../patches/cards.css")}\n` : "";
+  return on === true ? `\n${source("../patches/cards.css")}\n` : "";
 }
