@@ -154,6 +154,20 @@ describe("a recording is fetched when it is tapped", () => {
     assert.equal(made.length, 0);
   });
 
+  it("the line stands under the times for every recorded file, before anything is played, and not for the phone's own voice", () => {
+    const player = read("src/patches/listen-player.inject.js");
+    const line = "kind===`audio`?(0,A.jsx)(`p`,{className:`muted mp-listen-voice`,children:`Read by an AI voice.`}):null";
+    assert.equal(player.split(line).length, 2);
+    assert.ok(player.indexOf("className:`mp-listen-times`") < player.indexOf(line));
+    const made = [], entry = christian[0], seen = [];
+    const ctrl = createListenController(
+      { id: verseListenId(entry, "verse"), text: pageWords(entry).verse },
+      { catalog, Audio: fakeAudioClass(made), speechSynthesis: null, Utterance: null },
+    );
+    ctrl.subscribe((snap) => seen.push([snap.kind, snap.playing]));
+    assert.deepEqual(seen, [["audio", false]]);
+  });
+
   it("puts no recording in the offline store", () => {
     assert.ok(!read("sw.js").includes("audio/phase1"));
   });

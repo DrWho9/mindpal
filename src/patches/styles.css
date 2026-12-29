@@ -766,6 +766,8 @@ button.mp-support-row{font:inherit;color:inherit;cursor:pointer}
   color:#5c6b7a;
 }
 .mp-listen-status{margin:2px 0 0}
+.mp-listen-voice{margin:4px 0 0;font-size:max(13px,.8125rem);line-height:1.3;color:#5c6b7a}
+.mp-private-book .mp-listen-voice{color:var(--book-muted,#6b645c)}
 
 /* Private Book reader. Scoped so the shared Listen player is unchanged elsewhere. */
 .mp-book-entry{
