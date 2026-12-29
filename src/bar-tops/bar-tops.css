@@ -55,7 +55,7 @@
     padding: 2px 0;
     border-radius: 26px;
     justify-content: center;
-    font: 600 clamp(10px, 2.59vw, 12px)/normal "MP Figtree", system-ui, sans-serif;
+    font: 600 clamp(10px, 2.69vw, 12px)/normal "MP Figtree", system-ui, sans-serif;
     color: var(--bar-ink);
     text-align: center;
   }
