@@ -124,6 +124,7 @@ export function createAudioListenController(audio, deps = {}) {
   const listeners = new Set();
   let playing = Boolean(audio && !audio.paused);
   let disposed = false;
+  let start = 0; // Every play, pause and stop is a new one, so a late answer can tell that it was broken off.
 
   function duration() {
     const d = Number(audio?.duration);
@@ -172,22 +173,26 @@ export function createAudioListenController(audio, deps = {}) {
       return () => listeners.delete(fn);
     },
     snapshot,
+    /** false only when it couldn't start by itself, as with a missing file. One that was paused or left gives null. */
     play() {
       if (!audio?.play) return false;
+      const mine = (start += 1);
       try {
         const result = audio.play();
         const ok = () => {
-          if (disposed) return false;
+          if (disposed || mine !== start) return null;
           playing = true;
           claimListen(api);
           emit();
           return true;
         };
         if (result && typeof result.then === "function") {
-          return result.then(ok).catch(() => {
+          return result.then(ok).catch((error) => {
+            if (disposed || mine !== start) return null;
             playing = false;
             emit();
-            return false;
+            // AbortError: the phone itself stopped it, as when a call comes in. The file isn't missing.
+            return error?.name === "AbortError" ? null : false;
           });
         }
         return ok();
@@ -198,6 +203,7 @@ export function createAudioListenController(audio, deps = {}) {
       }
     },
     pause() {
+      start += 1;
       try {
         audio?.pause?.();
       } catch {
@@ -229,6 +235,7 @@ export function createAudioListenController(audio, deps = {}) {
     stop() {
       if (disposed) return;
       disposed = true;
+      start += 1;
       playing = false;
       try {
         audio?.pause?.();
@@ -497,9 +504,11 @@ export function createListenController(input, deps = {}) {
     const Ctor = deps.Audio || (typeof Audio !== "undefined" ? Audio : null);
     if (Ctor) {
       try {
-        const audio = new Ctor(url);
+        const audio = new Ctor();
         if (audio) {
-          audio.preload = "auto";
+          // Nothing is fetched until it is tapped, so the order matters: no loading first, then the address.
+          audio.preload = "none";
+          audio.src = url;
           return createAudioListenController(audio, deps);
         }
       } catch {

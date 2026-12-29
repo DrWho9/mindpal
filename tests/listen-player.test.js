@@ -306,3 +306,76 @@ describe("Peaceful reading Listen UI", () => {
     assert.match(css, /cursor:grab/);
   });
 });
+
+/** A recording whose file hasn't come yet. The test says when it does, or that it never will. */
+function slowAudio() {
+  const waiting = [], heard = [];
+  const tell = (what) => { for (const [name, fn] of heard) if (name === what) fn(); };
+  const end = (name) => { for (const one of waiting.splice(0)) one.no(Object.assign(new Error(name), { name })); };
+  return {
+    paused: true,
+    duration: NaN,
+    currentTime: 0,
+    addEventListener: (name, fn) => heard.push([name, fn]),
+    removeEventListener() {},
+    play() {
+      this.paused = false;
+      tell("play");
+      return new Promise((yes, no) => waiting.push({ yes, no }));
+    },
+    pause() {
+      this.paused = true;
+      tell("pause");
+      end("AbortError");
+    },
+    comes: () => { for (const one of waiting.splice(0)) one.yes(); },
+    missing: () => end("NotSupportedError"),
+    stoppedByThePhone: () => end("AbortError"),
+  };
+}
+
+describe("a start that is broken off isn't a file that's missing", () => {
+  it("paused, or left, before the file has come: not a failure", async () => {
+    for (const how of ["pause", "stop"]) {
+      const ctrl = createAudioListenController(slowAudio());
+      const started = ctrl.play();
+      ctrl[how]();
+      assert.notEqual(await started, false, how);
+      assert.equal(ctrl.snapshot().playing, false, how);
+    }
+  });
+  it("left just as the file comes: not a failure either, and it isn't playing", async () => {
+    for (const how of ["pause", "stop"]) {
+      const audio = slowAudio(), ctrl = createAudioListenController(audio), started = ctrl.play();
+      audio.comes();
+      ctrl[how]();
+      assert.notEqual(await started, false, how);
+      assert.equal(ctrl.snapshot().playing, false, how);
+    }
+  });
+  it("stopped by the phone itself, as when a call comes in: not a failure", async () => {
+    const audio = slowAudio(), ctrl = createAudioListenController(audio), started = ctrl.play();
+    audio.stoppedByThePhone();
+    assert.notEqual(await started, false);
+    assert.equal(ctrl.snapshot().playing, false);
+  });
+  it("a file that's really missing is still a failure, also when it was paused and started again", async () => {
+    const audio = slowAudio(), ctrl = createAudioListenController(audio), first = ctrl.play();
+    ctrl.pause();
+    const second = ctrl.play();
+    audio.missing();
+    assert.notEqual(await first, false);
+    assert.equal(await second, false);
+    assert.equal(ctrl.snapshot().playing, false);
+  });
+  it("paused and started again, it plays when the file comes", async () => {
+    const audio = slowAudio(), ctrl = createAudioListenController(audio), first = ctrl.play();
+    ctrl.pause();
+    const second = ctrl.play();
+    await first;
+    assert.equal(ctrl.snapshot().playing, true, "the broken-off start doesn't stop the new one");
+    audio.comes();
+    assert.equal(await second, true);
+    assert.equal(ctrl.snapshot().playing, true);
+  });
+});

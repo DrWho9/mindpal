@@ -7383,7 +7383,7 @@ If the true sentence is heavy, follow it with one soft breath and stop. Closing 
       ]
     }
   ]
-};var mpTtsAudio={"version":1,"phase":1,"kind":"neural_prerendered","base":"/mindpal/audio/phase1/","entries":[]};var mpProblemHubs={
+};var mpTtsAudio={"version":1,"phase":1,"kind":"neural_prerendered","base":"/mindpal/audio/phase1/","entries":[{"id":"votd-2026-09-18","url":"/mindpal/audio/phase1/votd-2026-09-18.mp3","reads":"71a84d5e"},{"id":"votd-2026-09-18--no-prayer","url":"/mindpal/audio/phase1/votd-2026-09-18--no-prayer.mp3","reads":"b98774fa"},{"id":"votd-2026-09-18--verse","url":"/mindpal/audio/phase1/votd-2026-09-18--verse.mp3","reads":"a7bb7028"},{"id":"votd-christian-philippians-4-6-7","url":"/mindpal/audio/phase1/votd-christian-philippians-4-6-7.mp3","reads":"adb2446c"},{"id":"votd-christian-philippians-4-6-7--no-prayer","url":"/mindpal/audio/phase1/votd-christian-philippians-4-6-7--no-prayer.mp3","reads":"e36283d0"},{"id":"votd-christian-philippians-4-6-7--verse","url":"/mindpal/audio/phase1/votd-christian-philippians-4-6-7--verse.mp3","reads":"6ed38a91"},{"id":"votd-christian-psalm-46-1","url":"/mindpal/audio/phase1/votd-christian-psalm-46-1.mp3","reads":"20acd000"},{"id":"votd-christian-psalm-46-1--no-prayer","url":"/mindpal/audio/phase1/votd-christian-psalm-46-1--no-prayer.mp3","reads":"de5b244c"},{"id":"votd-christian-psalm-46-1--verse","url":"/mindpal/audio/phase1/votd-christian-psalm-46-1--verse.mp3","reads":"ec612c1f"},{"id":"votd-christian-matthew-11-28","url":"/mindpal/audio/phase1/votd-christian-matthew-11-28.mp3","reads":"a0f848c9"},{"id":"votd-christian-matthew-11-28--no-prayer","url":"/mindpal/audio/phase1/votd-christian-matthew-11-28--no-prayer.mp3","reads":"eaa6c9d9"},{"id":"votd-christian-matthew-11-28--verse","url":"/mindpal/audio/phase1/votd-christian-matthew-11-28--verse.mp3","reads":"68dbf4ff"},{"id":"votd-christian-isaiah-41-10","url":"/mindpal/audio/phase1/votd-christian-isaiah-41-10.mp3","reads":"a53e1bc9"},{"id":"votd-christian-isaiah-41-10--no-prayer","url":"/mindpal/audio/phase1/votd-christian-isaiah-41-10--no-prayer.mp3","reads":"6aea0cd9"},{"id":"votd-christian-isaiah-41-10--verse","url":"/mindpal/audio/phase1/votd-christian-isaiah-41-10--verse.mp3","reads":"37672625"},{"id":"votd-christian-proverbs-3-5-6","url":"/mindpal/audio/phase1/votd-christian-proverbs-3-5-6.mp3","reads":"91edf1b7"},{"id":"votd-christian-proverbs-3-5-6--no-prayer","url":"/mindpal/audio/phase1/votd-christian-proverbs-3-5-6--no-prayer.mp3","reads":"50dddc4f"},{"id":"votd-christian-proverbs-3-5-6--verse","url":"/mindpal/audio/phase1/votd-christian-proverbs-3-5-6--verse.mp3","reads":"efb4db66"}]};var mpProblemHubs={
   "version": "1.1.0",
   "disclaimer": "Supportive wellbeing pointers, not a diagnosis or a course of treatment. AU urgent help: 000 / Lifeline 13 11 14.",
   "groups": [
@@ -8680,7 +8680,7 @@ If the true sentence is heavy, follow it with one soft breath and stop. Closing 
       "journalPrompt": "One ordinary thing I can thank… A small win I can name is…"
     }
   }
-};if(typeof globalThis<`u`){globalThis.mpMensHealth=mpMensHealth;globalThis.mpEvidenceGuidance=mpEvidenceGuidance;globalThis.mpOwnerReadings=mpOwnerReadings;globalThis.mpProblemHubs=mpProblemHubs;globalThis.mpPackA=mpPackA;globalThis.mpFeelingKits=mpFeelingKits;globalThis.mpMaddy=mpMaddy;globalThis.mpMeditationCatalog=mpMeditationCatalog;}var mpReadings=(function(){const PACK_A_ID = "mindpal-dstss-themes-paraphrase-v1";
+};if(typeof globalThis<`u`){globalThis.mpMensHealth=mpMensHealth;globalThis.mpEvidenceGuidance=mpEvidenceGuidance;globalThis.mpOwnerReadings=mpOwnerReadings;globalThis.mpProblemHubs=mpProblemHubs;globalThis.mpPackA=mpPackA;globalThis.mpFeelingKits=mpFeelingKits;globalThis.mpMaddy=mpMaddy;globalThis.mpTtsAudio=mpTtsAudio;globalThis.mpMeditationCatalog=mpMeditationCatalog;}var mpReadings=(function(){const PACK_A_ID = "mindpal-dstss-themes-paraphrase-v1";
 const PACK_B_ID = "mindpal-daily-soften-v1";
 const STORAGE_KEY = "mindpal.readings.v1";
 const LEGACY_STORAGE_KEY = "mindpal.reading.progress.v1";
@@ -11077,7 +11077,9 @@ function mergeTtsAudioCatalog(catalog, discovered = []) {
     if (!row || !row.id || !isSafeAudioUrl(row.url)) continue;
     if (seen.has(row.id)) continue;
     seen.add(row.id);
-    entries.push({ id: String(row.id), url: String(row.url) });
+    const entry = { id: String(row.id), url: String(row.url) };
+    if (row.reads) entry.reads = String(row.reads);
+    entries.push(entry);
   }
   return {
     version: 1,
@@ -11088,11 +11090,31 @@ function mergeTtsAudioCatalog(catalog, discovered = []) {
   };
 }
 
-/** Phase-1 Neural / pre-rendered DayStart files only — catalog ids, never guessed 404s. */
-function prerenderedAudioUrl(catalog, id) {
+/** Short mark of the words a recording reads. Spacing doesn't count; every other character does. */
+function spokenMark(text) {
+  let mark = 0x811c9dc5;
+  for (const char of String(text || "").replace(/\s+/g, " ").trim()) {
+    mark = Math.imul(mark ^ char.codePointAt(0), 0x01000193) >>> 0;
+  }
+  return mark.toString(16).padStart(8, "0");
+}
+
+/** A recorded verse has three cuts: "full", "no-prayer" and "verse". Ask for the one the page shows. */
+function verseListenId(entry, cut) {
+  if (!entry?.id) return "";
+  return cut === "full" ? entry.id : `${entry.id}--${cut}`;
+}
+
+/**
+ * Phase-1 Neural / pre-rendered DayStart files only — catalog ids, never guessed 404s.
+ * A row that says what it reads plays only over those words.
+ */
+function prerenderedAudioUrl(catalog, id, text) {
   if (!id || !catalog) return null;
   const hit = (catalog.entries || []).find((row) => row && row.id === id);
-  return hit && isSafeAudioUrl(hit.url) ? hit.url : null;
+  if (!hit || !isSafeAudioUrl(hit.url)) return null;
+  if (hit.reads && hit.reads !== spokenMark(text)) return null;
+  return hit.url;
 }
 
 async function playAudioUrl(url, deps = {}) {
@@ -11210,8 +11232,8 @@ function companionLinkedClip(input) {
 }
 
 function resolveListenAudioUrl(input, catalog, pref = effectiveListenPref()) {
-  const { id } = unwrapListenInput(input);
-  const prerendered = prerenderedAudioUrl(catalog, id);
+  const { id, text } = unwrapListenInput(input);
+  const prerendered = prerenderedAudioUrl(catalog, id, text);
   if (prerendered) return prerendered;
   if (!isMaddyVoicePref(pref)) return null;
   return companionLinkedClip(input)?.url || null;
@@ -11348,6 +11370,7 @@ function createAudioListenController(audio, deps = {}) {
   const listeners = new Set();
   let playing = Boolean(audio && !audio.paused);
   let disposed = false;
+  let start = 0; // Every play, pause and stop is a new one, so a late answer can tell that it was broken off.
 
   function duration() {
     const d = Number(audio?.duration);
@@ -11396,22 +11419,26 @@ function createAudioListenController(audio, deps = {}) {
       return () => listeners.delete(fn);
     },
     snapshot,
+    /** false only when it couldn't start by itself, as with a missing file. One that was paused or left gives null. */
     play() {
       if (!audio?.play) return false;
+      const mine = (start += 1);
       try {
         const result = audio.play();
         const ok = () => {
-          if (disposed) return false;
+          if (disposed || mine !== start) return null;
           playing = true;
           claimListen(api);
           emit();
           return true;
         };
         if (result && typeof result.then === "function") {
-          return result.then(ok).catch(() => {
+          return result.then(ok).catch((error) => {
+            if (disposed || mine !== start) return null;
             playing = false;
             emit();
-            return false;
+            // AbortError: the phone itself stopped it, as when a call comes in. The file isn't missing.
+            return error?.name === "AbortError" ? null : false;
           });
         }
         return ok();
@@ -11422,6 +11449,7 @@ function createAudioListenController(audio, deps = {}) {
       }
     },
     pause() {
+      start += 1;
       try {
         audio?.pause?.();
       } catch {
@@ -11453,6 +11481,7 @@ function createAudioListenController(audio, deps = {}) {
     stop() {
       if (disposed) return;
       disposed = true;
+      start += 1;
       playing = false;
       try {
         audio?.pause?.();
@@ -11721,9 +11750,11 @@ function createListenController(input, deps = {}) {
     const Ctor = deps.Audio || (typeof Audio !== "undefined" ? Audio : null);
     if (Ctor) {
       try {
-        const audio = new Ctor(url);
+        const audio = new Ctor();
         if (audio) {
-          audio.preload = "auto";
+          // Nothing is fetched until it is tapped, so the order matters: no loading first, then the address.
+          audio.preload = "none";
+          audio.src = url;
           return createAudioListenController(audio, deps);
         }
       } catch {
@@ -11793,7 +11824,7 @@ async function upgradeSpeechToBlob(speechCtrl, blob, deps = {}) {
   }
 }
 
-return{PACK_A_ID,PACK_B_ID,PACK_A_TOTAL,PACK_A_CREDIT,PACK_A_PROGRESS_LINE,STORAGE_KEY,emptyProgress,normalizeProgress,parseProgressJson,orderedReadings,isDayUnlocked,nextIncomplete,canMarkDone,markReadingDone,packAComplete,dailyDefaultPackId,loadProgress,saveProgress,pickRandom,hasPlayableMediaUrl,isVideoPlayable,publishedLibrarySrc,overlayCatalogVideo,mergedLibraryVideos,videoCardCta,videoCardAriaLabel,videoDisplayTitle,videoDurationLabel,videoPresenterName,captionsDisclosure,captionsAvailable,featuredPlayableVideo,libraryCardModel,activateLibraryVideo,activateCoachCard,dispatchLibraryVideo,LIBRARY_OPEN_EVENT,MADDY_PACK_ID,MADDY_CORE_IDS,hasMaddyMediaUrl,isMaddyCompanionPlayable,maddyPublishedSrc,maddyDurationLabel,maddyCompanionVideos,videosForCoach,coachKeys,visibleCoachFields,isYoutubeOutboundUrl,isMeditationOpenable,meditationOpenUrl,meditationCtaLabel,MEDITATION_CATEGORY_IDS,meditationCategories,entriesForCategory,formatMeditationViews,categoryFillNote,directoryWatchUrl,directoryOpenUrl,isDirectoryOpenable,directoryCtaLabel,isDirectoryHeld,directorySpeakerIds,directorySpeakerNames,directoryTags,directoryHaystack,directoryDurationBand,directorySpeakerOptions,filterDirectoryEntries,directoryEmptyCopy,EMOTION_IDS,FEELING_EMOTIONS,FEELING_SUPPORT,EMOTION_ALIASES,BROWSE_SPEAKERS_LABEL,CURATED_VIDEO_LIMIT,normalizeEmotionId,emotionLabel,normalizeEmotionList,entryEmotions,entryMatchesEmotion,curatedVideosForEmotion,videosForIds,emotionBreadcrumb,emotionVideoCta,TAG_VOCAB,TAG_LABELS,TAG_ALIASES,PROBLEM_HUB_TAGS,AOD_FEELING_TAGS,FEELING_TO_TAGS,THEME_LABEL_TO_TAGS,SUPPORT_DISCLAIMER,formatTag,canonicalizeTag,normalizeTags,tagsForThemeLabel,tagsForFeeling,readingTags,readingHasAnyTag,readingsForTags,usedTags,supportUnlockMessage,applyControlledTags,VIDEO_DIRECTORY_LIMIT,itemTags,mediaForTags,mediaForFeeling,mediaSourceLabel,collectFeelingMedia,mindpalShareUrl,shareMindPalApp,MINDPAL_PAGES_URL,pickVoice,pickBrowserVoice,listPickerVoices,loadSavedVoiceURI,saveVoiceURI,speakBrowser,splitSpeakChunks,prepareSpeakChunks,micSupported,micUnsupportedCopy,micErrorCopy,createMicCapture,transcriptFromResult,isNeuralOrNatural,warmSpeechVoices,prerenderedAudioUrl,playAudioUrl,unwrapListenInput,createListenController,createAudioListenController,createSpeechListenController,buildSpeechTimeline,formatListenClock,formatListenRemaining,listenTimes,listenPointerRatio,chunkIndexAt,LISTEN_SKIP_SEC,upgradeSpeechToBlob,resolveListenAudioUrl,playMaddyClip,companionLinkedClip,effectiveListenPref,isMaddyVoicePref,MADDY_PREF_URI,MADDY_PREF_LABEL,TTS_RATE,TTS_PITCH,AOD_FEATURED_READING_ID,ownerReadingsCatalog,isOwnerReading,listOwnerReadings,findOwnerReading,featuredOwnerReadings,mergeOwnerReadings,ownerCompanionOpener,KIT_READING_LIMIT,KIT_BROWSE_TAG_LIMIT,KIT_SECTION_IDS,feelingKitsCatalog,canonicalizeFeelingKitId,findFeelingKitSpec,curatedReadingIdsForHub,chapterTags,chapterTagChips,resolveKitReadings,feelingKit,OPEN_READING_KEY,OPEN_READING_EVENT,openReading,findReadingById,peekOpenReadingId,takeOpenReadingId}})();var mpCalendar,mpFaith,mpProfile,mpTodaySteps,mpWins,mpProblems,mpNav,mpTeamRitual,mpIndividualGrowth,mpCompanion,mpReflect,mpAppointment;(function(){/** Device-locale civil date helpers. AU-friendly when the device is en-AU. */
+return{PACK_A_ID,PACK_B_ID,PACK_A_TOTAL,PACK_A_CREDIT,PACK_A_PROGRESS_LINE,STORAGE_KEY,emptyProgress,normalizeProgress,parseProgressJson,orderedReadings,isDayUnlocked,nextIncomplete,canMarkDone,markReadingDone,packAComplete,dailyDefaultPackId,loadProgress,saveProgress,pickRandom,hasPlayableMediaUrl,isVideoPlayable,publishedLibrarySrc,overlayCatalogVideo,mergedLibraryVideos,videoCardCta,videoCardAriaLabel,videoDisplayTitle,videoDurationLabel,videoPresenterName,captionsDisclosure,captionsAvailable,featuredPlayableVideo,libraryCardModel,activateLibraryVideo,activateCoachCard,dispatchLibraryVideo,LIBRARY_OPEN_EVENT,MADDY_PACK_ID,MADDY_CORE_IDS,hasMaddyMediaUrl,isMaddyCompanionPlayable,maddyPublishedSrc,maddyDurationLabel,maddyCompanionVideos,videosForCoach,coachKeys,visibleCoachFields,isYoutubeOutboundUrl,isMeditationOpenable,meditationOpenUrl,meditationCtaLabel,MEDITATION_CATEGORY_IDS,meditationCategories,entriesForCategory,formatMeditationViews,categoryFillNote,directoryWatchUrl,directoryOpenUrl,isDirectoryOpenable,directoryCtaLabel,isDirectoryHeld,directorySpeakerIds,directorySpeakerNames,directoryTags,directoryHaystack,directoryDurationBand,directorySpeakerOptions,filterDirectoryEntries,directoryEmptyCopy,EMOTION_IDS,FEELING_EMOTIONS,FEELING_SUPPORT,EMOTION_ALIASES,BROWSE_SPEAKERS_LABEL,CURATED_VIDEO_LIMIT,normalizeEmotionId,emotionLabel,normalizeEmotionList,entryEmotions,entryMatchesEmotion,curatedVideosForEmotion,videosForIds,emotionBreadcrumb,emotionVideoCta,TAG_VOCAB,TAG_LABELS,TAG_ALIASES,PROBLEM_HUB_TAGS,AOD_FEELING_TAGS,FEELING_TO_TAGS,THEME_LABEL_TO_TAGS,SUPPORT_DISCLAIMER,formatTag,canonicalizeTag,normalizeTags,tagsForThemeLabel,tagsForFeeling,readingTags,readingHasAnyTag,readingsForTags,usedTags,supportUnlockMessage,applyControlledTags,VIDEO_DIRECTORY_LIMIT,itemTags,mediaForTags,mediaForFeeling,mediaSourceLabel,collectFeelingMedia,mindpalShareUrl,shareMindPalApp,MINDPAL_PAGES_URL,pickVoice,pickBrowserVoice,listPickerVoices,loadSavedVoiceURI,saveVoiceURI,speakBrowser,splitSpeakChunks,prepareSpeakChunks,micSupported,micUnsupportedCopy,micErrorCopy,createMicCapture,transcriptFromResult,isNeuralOrNatural,warmSpeechVoices,prerenderedAudioUrl,verseListenId,playAudioUrl,unwrapListenInput,createListenController,createAudioListenController,createSpeechListenController,buildSpeechTimeline,formatListenClock,formatListenRemaining,listenTimes,listenPointerRatio,chunkIndexAt,LISTEN_SKIP_SEC,upgradeSpeechToBlob,resolveListenAudioUrl,playMaddyClip,companionLinkedClip,effectiveListenPref,isMaddyVoicePref,MADDY_PREF_URI,MADDY_PREF_LABEL,TTS_RATE,TTS_PITCH,AOD_FEATURED_READING_ID,ownerReadingsCatalog,isOwnerReading,listOwnerReadings,findOwnerReading,featuredOwnerReadings,mergeOwnerReadings,ownerCompanionOpener,KIT_READING_LIMIT,KIT_BROWSE_TAG_LIMIT,KIT_SECTION_IDS,feelingKitsCatalog,canonicalizeFeelingKitId,findFeelingKitSpec,curatedReadingIdsForHub,chapterTags,chapterTagChips,resolveKitReadings,feelingKit,OPEN_READING_KEY,OPEN_READING_EVENT,openReading,findReadingById,peekOpenReadingId,takeOpenReadingId}})();var mpCalendar,mpFaith,mpProfile,mpTodaySteps,mpWins,mpProblems,mpNav,mpTeamRitual,mpIndividualGrowth,mpCompanion,mpReflect,mpAppointment;(function(){/** Device-locale civil date helpers. AU-friendly when the device is en-AU. */
 
 function civilDateKey(date = new Date()) {
   const y = date.getFullYear();
@@ -16622,15 +16653,16 @@ function mpListenPlayer({id:e,text:t,label:n}){
       ctrl.pause();
       return;
     }
-    let result=ctrl.play();
+    start(ctrl);
     if(ctrl.kind===`speech`)mpMaybeUpgradeNeural(ctrl,text);
-    if(result&&typeof result.then===`function`){
-      result.then(ok=>{
-        if(ok===false)mpFallbackSpeech(text);
-      }).catch(()=>mpFallbackSpeech(text));
-    }else if(result===false && ctrl.kind!==`speech`){
-      mpFallbackSpeech(text);
-    }
+  }
+  /** Only a recording that couldn't start by itself gets the phone's voice, never one that was paused or left. */
+  function start(ctrl){
+    let result=ctrl.play();
+    if(ctrl.kind===`speech`)return;
+    let missing=()=>{if(ctrlRef.current===ctrl)mpFallbackSpeech(text)};
+    if(result&&typeof result.then===`function`)result.then(ok=>{if(ok===false)missing()}).catch(missing);
+    else if(result===false)missing();
   }
   function mpFallbackSpeech(body){
     let speech=mpReadings.createSpeechListenController(body);
@@ -16688,7 +16720,7 @@ function mpListenPlayer({id:e,text:t,label:n}){
     let ctrl=ctrlRef.current;
     if(!ctrl)return;
     ctrl.seek(time);
-    if(was)ctrl.play();
+    if(was)start(ctrl);
   }
   function onKey(ev){
     let ctrl=ctrlRef.current;
@@ -20182,7 +20214,7 @@ function mpBrainPage({onExit}) {
 
 — MindPal daily reading`);m(e===`copied`?`Copied.`:`Could not copy.`),setTimeout(()=>m(``),2e3)},children:`Copy`}),(0,A.jsx)(`button`,{className:`secondary`,type:`button`,onClick:()=>f(!d),children:`Choose another morning practice`}),i?(0,A.jsx)(`button`,{className:`secondary`,type:`button`,onClick:()=>{m(``),c(mpReadings.pickRandom(a,b.id))},children:`Another random reading`}):null]}),d?(0,A.jsxs)(`p`,{className:`muted mindpal-other-practice`,children:[`Verse, videos and other Explore cards stay available. Homemade Pack B is not the daily default until 100/100 Done. Opening, Listen or Copy does not mark a reading Done.`] }):null,p?(0,A.jsx)(`p`,{role:`status`,"aria-live":`polite`,children:p}):null]})}/*mp-bt-end*/var xt={version:1,note:`Local MindPal demo accounts only. Not production auth. Do not reuse passwords elsewhere.`,accounts:[{username:`Mo1`,passwordSha256:`532eaabd9574880dbf76b9b8cc00832c20a6ec113d682299550d7a6e0f345e25`,displayName:`Mo`,createdAt:`2026-09-17T14:00:00+12:00`,preferences:{morningVerseEnabled:!0,morningPrayerEnabled:!0,tradition:`Christianity`}}]},St=`mindpal.localAccounts.v1`,Ct=`mindpal.sessionUser.v1`;async function wt(e){let t=new TextEncoder().encode(e),n=await crypto.subtle.digest(`SHA-256`,t);return Array.from(new Uint8Array(n)).map(e=>e.toString(16).padStart(2,`0`)).join(``)}function Tt(){try{let e=localStorage.getItem(St);if(e)return JSON.parse(e).accounts}catch{}let e=xt.accounts;return localStorage.setItem(St,JSON.stringify({version:1,accounts:e})),e.map(e=>({...e}))}function Et(e){localStorage.setItem(St,JSON.stringify({version:1,accounts:e}))}function Dt(){return localStorage.getItem(Ct)}function Ot(){localStorage.removeItem(Ct);try{window.dispatchEvent(new Event(`mindpal-session-change`))}catch{}}async function kt(){Tt()}async function At(e,t,n){let r=Tt();if(r.some(t=>t.username.toLowerCase()===e.toLowerCase()))throw Error(`That username is already taken.`);if(!e.trim()||t.length<4)throw Error(`Choose a username and a password of at least 4 characters.`);let i=await wt(t),a={username:e.trim(),passwordSha256:i,displayName:n?.trim()||e.trim(),createdAt:new Date().toISOString(),preferences:{morningVerseEnabled:!1,morningPrayerEnabled:!1,faithStance:``,tradition:``,traditionId:``,ageBand:``,gender:``}};return r.push(a),Et(r),localStorage.setItem(Ct,a.username),window.dispatchEvent(new Event(`mindpal-session-change`)),a}async function jt(e,t){let n=Tt().find(t=>t.username.toLowerCase()===e.toLowerCase());if(!n)throw Error(`Account not found.`);if(await wt(t)!==n.passwordSha256)throw Error(`Password does not match.`);return localStorage.setItem(Ct,n.username),window.dispatchEvent(new Event(`mindpal-session-change`)),n}function Mt(e){return e&&Tt().find(t=>t.username===e)||null}function Nt(){let[e,t]=(0,_.useState)(null),[n,r]=(0,_.useState)(`Mo1`),[i,a]=(0,_.useState)(``),[o,s]=(0,_.useState)(``),[c,l]=(0,_.useState)(!1);(0,_.useEffect)(()=>{kt().then(()=>t(Dt()))},[]);let u=Mt(e);async function d(){l(!0),s(``);try{let e=await jt(n,i);t(e.username),a(``),s(`Signed in as ${e.username}.`)}catch(e){s(e instanceof Error?e.message:`Sign-in failed.`)}finally{l(!1)}}async function f(){l(!0),s(``);try{let e=await At(n,i);t(e.username),a(``),s(`Account ${e.username} ready.`)}catch(e){try{let e=await jt(n,i);t(e.username),a(``),s(`Welcome back, ${e.username}.`)}catch{s(e instanceof Error?e.message:`Could not create account.`)}}finally{l(!1)}}return e?(0,A.jsxs)(`section`,{className:`simple-panel`,"aria-label":`Local account`,children:[(0,A.jsx)(`p`,{className:`eyebrow`,children:`LOCAL ACCOUNT`}),(0,A.jsxs)(`h3`,{children:[`Signed in as `,u?.displayName||e]}),(0,A.jsx)(`p`,{children:`Demo local login only — stays on this device. Not cloud auth.`}),(0,A.jsx)(`button`,{className:`secondary`,onClick:()=>{Ot(),t(null),s(`Signed out.`)},children:`Sign out`}),(0,A.jsx)(`p`,{role:`status`,children:o})]}):(0,A.jsxs)(`section`,{className:`simple-panel`,"aria-label":`Local account sign in`,children:[(0,A.jsx)(`p`,{className:`eyebrow`,children:`LOCAL ACCOUNT`}),(0,A.jsx)(`h3`,{children:`Sign in for your morning space`}),(0,A.jsx)(`p`,{children:`Demo only on this device. Use a throwaway password — do not reuse a real one.`}),(0,A.jsx)(`label`,{htmlFor:`mp-user`,children:`Username`}),(0,A.jsx)(`input`,{id:`mp-user`,value:n,onChange:e=>r(e.target.value),autoComplete:`username`}),(0,A.jsx)(`label`,{htmlFor:`mp-pass`,children:`Password`}),(0,A.jsx)(`input`,{id:`mp-pass`,type:`password`,value:i,onChange:e=>a(e.target.value),autoComplete:`current-password`}),(0,A.jsxs)(`div`,{className:`button-row`,children:[(0,A.jsx)(`button`,{className:`primary`,disabled:c,onClick:d,children:`Sign in`}),(0,A.jsx)(`button`,{className:`secondary`,disabled:c,onClick:f,children:`Create account`})]}),(0,A.jsx)(`p`,{role:`status`,children:o})]})}var Pt={version:`1.0.0`,dateKeyRule:`local-calendar-YYYY-MM-DD`,entries:{default:{verse:{text:`This is the day which the Lord hath made; we will rejoice and be glad in it.`,reference:`Psalm 118:24 · KJV`,url:`https://www.biblegateway.com/passage/?search=Psalm+118%3A24&version=KJV`},prayer:{text:`God, thank you for this morning. Help me notice what is already good, meet people with patience, and take one kind next step. Amen.`,note:`Original MindPal optional prayer. Adapt to your beliefs or skip.`}},"2026-09-17":{verse:{text:`This is the day which the Lord hath made; we will rejoice and be glad in it.`,reference:`Psalm 118:24 · KJV`,url:`https://www.biblegateway.com/passage/?search=Psalm+118%3A24&version=KJV`},prayer:{text:`God, thank you for this morning. Help me notice what is already good, meet people with patience, and take one kind next step. Amen.`,note:`Original MindPal optional prayer. Adapt to your beliefs or skip.`}}}},Ft={pack_id:`mindpal-verse-of-day-v1`,title:`MindPal — Verse for the Day`,version:`1.1.0`,modular:!0,feature:`verse_of_the_day`,active_lanes:[`christian`],active_lanes_note:'Owner update, 19 Sep 2026: the daily rotation is Christian-scripture-only for now (see MorningOfTheDay.tsx\'s resolveVerse, which filters entries to `active_lanes` and always falls back to `default`, itself lane "christian"). The buddhist/islamic/stoic/jewish/wisdom/science_of_mind entries below are kept, not deleted, so multi-faith can reopen later by widening this array.',consumers:[`mindpal`,`live-face-ai`,`denyse`],timezone_hint:`Pacific/Fiji`,date_key_rule:`YYYY-MM-DD in the user's local calendar (client resolves today)`,disclaimer:`Supportive wellness reading. Not clinical therapy or religious instruction. Christian/Hebrew Bible quotations use modern public-domain English (World English Bible / WEB) for readable contemporary wording (NKJV-like clarity). NKJV and other modern commercial translations are copyrighted — for study, open your licensed Bible or BibleGateway NKJV. Other lanes use clear modern English renderings. Reflections are original MindPal. AU urgent help: 000 / Lifeline 13 11 14.`,schema:{entry:{id:`string`,date:`YYYY-MM-DD or null for default`,lane:`christian | buddhist | islamic | jewish | stoic | wisdom | science_of_mind`,verse:{text:`string — the teaching/verse`,reference:`string — accurate citation`,source_note:`string — how to treat the quote`,url:`string|null — optional reputable link`},reflection:`string|null — short calm MindPal reflection`,practice:{minutes:1,text:`string — optional 1-minute closer`},audio_url:`string|null`}},default:{id:`default`,date:null,lane:`christian`,verse:{text:`This is the day that Yahweh has made. We will rejoice and be glad in it!`,reference:`Psalm 118:24 · WEB`,source_note:`Modern public-domain English (World English Bible). For NKJV wording, open your licensed Bible or BibleGateway NKJV.`,url:`https://www.biblegateway.com/passage/?search=Psalm+118%3A24&version=NKJV`},reflection:`Begin by noticing that this day is already given. Joy here is a choice of attention, not a demand that everything feel easy.`,practice:{minutes:1,text:`Place a hand on your chest. Breathe out slowly for six counts. Softly say: this day is enough to begin.`},audio_url:null},entries:[{id:`votd-2026-09-18`,date:`2026-09-18`,lane:`christian`,verse:{text:`Peace I leave with you. My peace I give to you; not as the world gives, I give to you. Don't let your heart be troubled, neither let it be fearful.`,reference:`John 14:27 · WEB`,source_note:`Modern public-domain English (World English Bible). Prefer NKJV for personal study if you use that edition.`,url:`https://www.biblegateway.com/passage/?search=John+14%3A27&version=NKJV`},reflection:`Christ’s peace is offered as an inner steadiness, different from circumstances going your way. You can receive calm without pretending hard things are gone.`,practice:{minutes:1,text:`Sit quietly for one minute. On each out-breath, release one tense place in your body. Whisper: peace, here.`},audio_url:null},{id:`votd-2026-09-19`,date:`2026-09-19`,lane:`buddhist`,verse:{text:`Hatred is never ended by hatred in this world. By non-hatred alone is hatred ended. This is an eternal law.`,reference:`Dhammapada 1:5 (Yamaka Vagga)`,source_note:`Classical Pali Canon teaching (Dhammapada); clear modern English rendering of a well-attested verse.`,url:`https://www.accesstoinsight.org/tipitaka/kn/dhp/dhp.01.budd.html`},reflection:`Meeting irritation with more irritation feeds the loop. Softening does not mean approving harm — it means choosing a response that does not multiply heat.`,practice:{minutes:1,text:`For one minute, notice any irritation as warmth in the body. Name it ‘heat.’ Breathe out and let the shoulders drop.`},audio_url:null},{id:`votd-2026-09-20`,date:`2026-09-20`,lane:`islamic`,verse:{text:`Truly, with hardship comes ease. Truly, with hardship comes ease.`,reference:`Qur’an 94:5–6`,source_note:`Qur’an 94:5–6 (Surah Ash-Sharh); clear modern English rendering of the paired ease-after-hardship lines. Use a trusted translation for study.`,url:`https://quran.com/94`},reflection:`Hardship and ease are spoken as companions, not as a denial of pain. Today’s difficulty does not cancel the possibility of relief beside it.`,practice:{minutes:1,text:`One minute: breathe in for four, out for six. On the out-breath, silently add: ease is allowed here too.`},audio_url:null},{id:`votd-2026-09-21`,date:`2026-09-21`,lane:`stoic`,verse:{text:`You have power over your mind — not outside events. Realize this, and you will find strength.`,reference:`Marcus Aurelius, Meditations (common English rendering)`,source_note:`Stoic classic; wording follows a widely used modern English sense of the teaching. Not a verse of scripture.`,url:null},reflection:`Strength here is not control of everything — only ownership of your next inner move: attention, judgment, response.`,practice:{minutes:1,text:`For one minute, pick one worry. Label it ‘outside’ or ‘mine to choose.’ If outside, return to one breath.`},audio_url:null},{id:`votd-2026-09-22`,date:`2026-09-22`,lane:`science_of_mind`,verse:{text:`A longer out-breath helps the body shift toward calm: slower exhalation supports parasympathetic settling and can soften stress arousal.`,reference:`Science-of-mind lane (general established physiology)`,source_note:`General, widely taught breath–nervous-system relationship. Not a citation of a specific paper — do not invent study titles.`,url:null},reflection:`You do not need perfect meditation. One honest longer out-breath is a portable practice your nervous system can use today.`,practice:{minutes:1,text:`Breathe in gently for four counts. Breathe out for six to eight. Repeat for one minute without forcing.`},audio_url:null},{id:`votd-2026-09-23`,date:`2026-09-23`,lane:`jewish`,verse:{text:`Yahweh is my shepherd; I shall lack nothing. He makes me lie down in green pastures. He leads me beside still waters.`,reference:`Psalm 23:1–2 · WEB`,source_note:`Modern public-domain English (World English Bible) of the Hebrew Bible. For NKJV study text, use a licensed edition.`,url:`https://www.biblegateway.com/passage/?search=Psalm+23%3A1-2&version=NKJV`},reflection:`Still waters are an image of guided rest. You can seek a quieter pace without earning it first.`,practice:{minutes:1,text:`One minute of quiet. Imagine still water. Let the jaw unclench on each out-breath.`},audio_url:null},{id:`votd-2026-09-24`,date:`2026-09-24`,lane:`wisdom`,verse:{text:`Be kind whenever possible. It is always possible.`,reference:`Attributed to the Dalai Lama (widely circulated teaching)`,source_note:`Popular attribution to the 14th Dalai Lama in public talks/writings tradition. Treat as a living wisdom teaching, not scripture.`,url:null},reflection:`Kindness is not weakness. It is a trainable choice that steadies your own mind while softening how you meet others.`,practice:{minutes:1,text:`For one minute, bring one person to mind. Silently wish them one kind thing. Then include yourself.`},audio_url:null},{id:`votd-christian-philippians-4-6-7`,date:null,lane:`christian`,verse:{text:`In nothing be anxious, but in everything, by prayer and petition with thanksgiving, let your requests be made known to God. And the peace of God, which surpasses all understanding, will guard your hearts and your thoughts in Christ Jesus.`,reference:`Philippians 4:6–7 · WEB`,source_note:`Modern public-domain English (World English Bible). For NKJV wording, open your licensed Bible or BibleGateway NKJV.`,url:`https://www.biblegateway.com/passage/?search=Philippians+4%3A6-7&version=NKJV`},reflection:`Naming a worry to God, in a sentence, is already a small act of trust. Peace here is described as a guard, not a guarantee that the situation changes.`,practice:{minutes:1,text:`Name one worry in a short sentence. Add one thing you are thankful for today, even something small.`},audio_url:null},{id:`votd-christian-psalm-46-1`,date:null,lane:`christian`,verse:{text:`God is our refuge and strength, a very present help in trouble.`,reference:`Psalm 46:1 · WEB`,source_note:`Modern public-domain English (World English Bible). For NKJV wording, open your licensed Bible or BibleGateway NKJV.`,url:`https://www.biblegateway.com/passage/?search=Psalm+46%3A1&version=NKJV`},reflection:`A refuge is somewhere you go, not a feeling you have to manufacture first. You can turn toward it exactly as you are.`,practice:{minutes:1,text:`Sit for one minute with a hand open, palm up, as a small sign of turning toward help rather than carrying it alone.`},audio_url:null},{id:`votd-christian-matthew-11-28`,date:null,lane:`christian`,verse:{text:`Come to me, all you who labor and are heavily burdened, and I will give you rest.`,reference:`Matthew 11:28 · WEB`,source_note:`Modern public-domain English (World English Bible). For NKJV wording, open your licensed Bible or BibleGateway NKJV.`,url:`https://www.biblegateway.com/passage/?search=Matthew+11%3A28&version=NKJV`},reflection:`Rest is offered here as an invitation, not something you have to finish every task to deserve.`,practice:{minutes:1,text:`Let your shoulders drop for one slow breath. Silently say: I can bring this as it is.`},audio_url:null},{id:`votd-christian-isaiah-41-10`,date:null,lane:`christian`,verse:{text:`Don’t be afraid, for I am with you. Don’t be dismayed, for I am your God. I will strengthen you. Yes, I will help you. Yes, I will uphold you with the right hand of my righteousness.`,reference:`Isaiah 41:10 · WEB`,source_note:`Modern public-domain English (World English Bible). For NKJV wording, open your licensed Bible or BibleGateway NKJV.`,url:`https://www.biblegateway.com/passage/?search=Isaiah+41%3A10&version=NKJV`},reflection:`Fear and presence are named together here — the verse doesn’t ask you to stop feeling afraid before help counts.`,practice:{minutes:1,text:`Breathe out slowly and name one small thing you feel steady enough to do next.`},audio_url:null},{id:`votd-christian-proverbs-3-5-6`,date:null,lane:`christian`,verse:{text:`Trust in Yahweh with all your heart, and don’t lean on your own understanding. In all your ways acknowledge him, and he will make your paths straight.`,reference:`Proverbs 3:5–6 · WEB`,source_note:`Modern public-domain English (World English Bible). For NKJV wording, open your licensed Bible or BibleGateway NKJV.`,url:`https://www.biblegateway.com/passage/?search=Proverbs+3%3A5-6&version=NKJV`},reflection:`Not leaning on your own understanding doesn’t mean switching your mind off — it means you don’t have to have the whole path worked out before taking the next step.`,practice:{minutes:1,text:`Choose one small, honest next step for today, without needing to see the whole path first.`},audio_url:null}],translation_policy:{bible_english:`WEB (World English Bible) — modern public-domain English; not KJV`,preferred_study_link:`NKJV on BibleGateway when user wants that edition`,other_lanes:`clear modern English`}};function It(){return new Date().toLocaleDateString(`en-CA`)}function Lt(){let e=Ft,t=e.active_lanes,n=(e.entries||[]).filter(e=>!t||!t.length||!!e.lane&&t.includes(e.lane)),r=It();return n.find(e=>e.date===r)||(n.length?n[Math.floor(Date.now()/864e5)%n.length]:e.default)}function Rt(){let e=(0,_.useMemo)(()=>Lt(),[]),t=Pt.entries,n=t[It()]||t.default,[r,i]=(0,_.useState)(``),{listening:a,listenStatus:o,toggle:s}=mt(),c=[e.verse.reference,e.verse.text,e.reflection,e.practice?.text?`1-min practice. ${e.practice.text}`:``,n?.prayer?.text?`Prayer. ${n.prayer.text}`:``].filter(Boolean).join(`
 
-`);return(0,A.jsxs)(`section`,{id:`today-verse`,className:`simple-panel`,"aria-label":`Morning verse and prayer`,children:[(0,A.jsxs)(`p`,{className:`eyebrow`,children:[`VERSE FOR THE DAY · WEB`,e.lane?` · ${String(e.lane).replace(/_/g,` `)}`:``]}),(0,A.jsx)(`h3`,{children:e.verse.reference||`Today's verse`}),(0,A.jsxs)(`p`,{children:[`“`,e.verse.text,`”`]}),e.verse.url?(0,A.jsxs)(`p`,{children:[(0,A.jsx)(`a`,{href:e.verse.url,target:`_blank`,rel:`noreferrer`,children:`Open passage`}),e.verse.source_note?` · ${e.verse.source_note}`:``]}):e.verse.source_note?(0,A.jsx)(`p`,{children:e.verse.source_note}):null,e.reflection?(0,A.jsx)(`p`,{children:e.reflection}):null,e.practice?.text?(0,A.jsxs)(`p`,{children:[(0,A.jsx)(`strong`,{children:`1-min practice:`}),` `,e.practice.text]}):null,n?.prayer?.text?(0,A.jsxs)(A.Fragment,{children:[(0,A.jsx)(`h3`,{children:`Prayer`}),(0,A.jsx)(`p`,{children:n.prayer.text}),n.prayer.note?(0,A.jsx)(`p`,{children:n.prayer.note}):null]}):null,(0,A.jsxs)(`div`,{className:`button-row`,children:[(0,A.jsx)(mpListenPlayer,{text:c,label:`Verse`}),(0,A.jsx)(mpVoicePicker,{}),(0,A.jsx)(mpMaddyListenButtons,{}),(0,A.jsx)(`button`,{className:`secondary`,type:`button`,onClick:async()=>{let e=await ft(c+`
+`);return(0,A.jsxs)(`section`,{id:`today-verse`,className:`simple-panel`,"aria-label":`Morning verse and prayer`,children:[(0,A.jsxs)(`p`,{className:`eyebrow`,children:[`VERSE FOR THE DAY · WEB`,e.lane?` · ${String(e.lane).replace(/_/g,` `)}`:``]}),(0,A.jsx)(`h3`,{children:e.verse.reference||`Today's verse`}),(0,A.jsxs)(`p`,{children:[`“`,e.verse.text,`”`]}),e.verse.url?(0,A.jsxs)(`p`,{children:[(0,A.jsx)(`a`,{href:e.verse.url,target:`_blank`,rel:`noreferrer`,children:`Open passage`}),e.verse.source_note?` · ${e.verse.source_note}`:``]}):e.verse.source_note?(0,A.jsx)(`p`,{children:e.verse.source_note}):null,e.reflection?(0,A.jsx)(`p`,{children:e.reflection}):null,e.practice?.text?(0,A.jsxs)(`p`,{children:[(0,A.jsx)(`strong`,{children:`1-min practice:`}),` `,e.practice.text]}):null,n?.prayer?.text?(0,A.jsxs)(A.Fragment,{children:[(0,A.jsx)(`h3`,{children:`Prayer`}),(0,A.jsx)(`p`,{children:n.prayer.text}),n.prayer.note?(0,A.jsx)(`p`,{children:n.prayer.note}):null]}):null,(0,A.jsxs)(`div`,{className:`button-row`,children:[(0,A.jsx)(mpListenPlayer,{id:mpReadings.verseListenId(e,n?.prayer?.text?`full`:`no-prayer`),text:c,label:`Verse`}),(0,A.jsx)(mpVoicePicker,{}),(0,A.jsx)(mpMaddyListenButtons,{}),(0,A.jsx)(`button`,{className:`secondary`,type:`button`,onClick:async()=>{let e=await ft(c+`
 
 — MindPal Verse for the Day`);i(e===`copied`?`Copied.`:`Could not copy.`),setTimeout(()=>i(``),2e3)},children:`Copy`}),(0,A.jsx)(`button`,{className:`secondary`,type:`button`,onClick:async()=>{let e=await pt(c+`
 
@@ -20611,7 +20643,7 @@ function mpMorningVerse(){
       a.prayer.note?(0,A.jsx)(`p`,{children:a.prayer.note}):null
     ]}):null,
     (0,A.jsxs)(`div`,{className:`button-row`,children:[
-      (0,A.jsx)(mpListenPlayer,{text:d,label:`Verse`}),
+      (0,A.jsx)(mpListenPlayer,{id:mpReadings.verseListenId(n,a?.prayer?.text?`full`:`no-prayer`),text:d,label:`Verse`}),
       (0,A.jsx)(`button`,{className:`secondary`,type:`button`,onClick:async()=>{let e=await ft(d+`
 
 — MindPal faith reading`);s(e===`copied`?`Copied.`:`Could not copy.`),setTimeout(()=>s(``),2e3)},children:`Copy`}),
@@ -21246,7 +21278,7 @@ function mpIndividualGrowthCard({onOpenJournal:T,onOpenReadings:R}){
   let x=mpIndividualGrowth.canOpenGrowthReading(n);
   let O=mpIndividualGrowth.canOpenGrowthVerse(n);
   let W=mpIndividualGrowth.canOpenGrowthWin(n);
-  let S=mpIndividualGrowth.nextGrowthStep(n);mpLook29Open=F;
+  let S=mpIndividualGrowth.nextGrowthStep(n);
   let C=mpTeamRitual.breathCueAt(c);
   let w=mpTeamRitual.formatBreathClock(Math.max(0,mpTeamRitual.BREATH_DURATION_SEC-c));
   (0,_.useEffect)(()=>{function e(){r(mpIndividualGrowth.loadGrowth(mpPackA))}return window.addEventListener(mpIndividualGrowth.GROWTH_CHANGE_EVENT,e),()=>window.removeEventListener(mpIndividualGrowth.GROWTH_CHANGE_EVENT,e)},[]);
@@ -21332,7 +21364,7 @@ function mpIndividualGrowthCard({onOpenJournal:T,onOpenReadings:R}){
       ]})
     ]}):(0,A.jsx)(`p`,{children:`Today’s verse is not loaded yet.`}),
     (0,A.jsxs)(`div`,{className:`button-row`,children:[
-      N?(0,A.jsx)(mpListenPlayer,{id:N.id||`growth-verse`,text:J,label:`Verse`}):null,
+      N?(0,A.jsx)(mpListenPlayer,{id:mpReadings.verseListenId(N,`verse`)||`growth-verse`,text:J,label:`Verse`}):null,
       Q===`todo`?(0,A.jsx)(`button`,{className:`primary`,type:`button`,onClick:()=>E(`verse`,`done`),children:`I’m done`}):null,
       Q===`todo`?(0,A.jsx)(`button`,{className:`text-button`,type:`button`,onClick:()=>E(`verse`,`skipped`),children:`Skip the verse`}):null,
       Q!==`todo`?(0,A.jsx)(`button`,{className:`text-button`,type:`button`,onClick:()=>E(`verse`,`todo`),children:`Undo verse`}):null
@@ -21534,7 +21566,7 @@ function mpTeamRitualPage({onToday:e,onReadings:t}){
       ]})
     ]}):(0,A.jsx)(`p`,{children:`Today’s verse is not loaded yet.`}),
     (0,A.jsxs)(`div`,{className:`button-row`,children:[
-      N?(0,A.jsx)(mpListenPlayer,{id:N.id||`ritual-verse`,text:J,label:`Verse`}):null,
+      N?(0,A.jsx)(mpListenPlayer,{id:mpReadings.verseListenId(N,`verse`)||`ritual-verse`,text:J,label:`Verse`}):null,
       Q===`todo`?(0,A.jsx)(`button`,{className:`primary`,type:`button`,onClick:()=>E(`verse`,`done`),children:`I’m done`}):null,
       Q===`todo`?(0,A.jsx)(`button`,{className:`text-button`,type:`button`,onClick:()=>E(`verse`,`skipped`),children:`Skip the verse`}):null,
       Q!==`todo`?(0,A.jsx)(`button`,{className:`text-button`,type:`button`,onClick:()=>E(`verse`,`todo`),children:`Undo verse`}):null
@@ -21617,393 +21649,6 @@ function mpTodayTalkRow({onReflect:e,onAppointment:t}){
     ]})
   ]});
 }
-var mpSky29=(function(){
-/**
- * The one sky behind Today. The morning lifts the sun along a line, a step at a time; the evening brings the moon.
- * It is a picture only: it reads nothing from the phone and keeps nothing on it.
- */
-
-/** Where the four steps sit across the line, and where the sun waits before the first. */
-const STEP_X = [0.13, 0.375, 0.625, 0.87];
-const START_X = 0.08;
-const START_UNDER = -80;
-
-/** The line's height above the horizon, for a place across it. Both are parts of the space the line has. */
-const lineHeight = (x) => 0.885 * (1 - ((0.95 - x) / 0.95) ** 2);
-
-/** The sun for `at` steps along the line: 0 is under the horizon, 1 to 4 are the steps. In pixels, y up from the horizon. */
-function sunAt(at, width, height) {
-  const step = Math.max(0, Math.min(4, at));
-  const low = Math.floor(step);
-  const from = low === 0 ? START_X : STEP_X[low - 1];
-  const x = from + ((low === 4 ? from : STEP_X[low]) - from) * (step - low);
-  const y = low === 0 ? START_UNDER + (lineHeight(STEP_X[0]) * height - START_UNDER) * step : lineHeight(x) * height;
-  return { x: x * width, y };
-}
-
-/* Each row: top of the sky, middle, horizon, far water, near water, glow, disc. */
-const MORNING = [
-  ["#050f22", "#1a2950", "#b3583f", "#33304f", "#07162a", "#ee6c37", "#ffd29c"],
-  ["#12294f", "#4d5687", "#ffa463", "#7b5b72", "#112d4b", "#ff9b4b", "#fff0d2"],
-  ["#17396a", "#456a9b", "#ffcf8f", "#64809f", "#143f63", "#ffb65c", "#fff4da"],
-  ["#155a8c", "#3f86b0", "#ffdca6", "#4f8ca6", "#114a62", "#ffd488", "#fffaf0"],
-  // Full daylight: from here the words are dark.
-  ["#58b3ea", "#9dd6f5", "#e6f6f2", "#3fa7c6", "#a9e2de", "#ffe491", "#fffef6"],
-];
-const DARK = [
-  ...MORNING.slice(0, 3),
-  ["#173f66", "#2f5a7e", "#f0c081", "#56849a", "#113a52", "#ffbe66", "#fff7e3"],
-  ["#154a75", "#326c95", "#8cb9c4", "#22647d", "#0c3a4f", "#ffdf98", "#fffdf4"],
-];
-const EVENING = ["#0d1335", "#443a72", "#e39a89", "#66527a", "#121a3e", "#f0bfae", "#fff6e4"];
-const FLOORS = ["#0e2339", "#142f4d", "#17415f", "#164c65", "#0e3d52"];
-const DAY_FLOOR = "#b9e6e1";
-const EVENING_FLOOR = "#171f45";
-/** On the way from the third step to the fourth the words turn dark here, and the sky stops being held back. Nothing in between can carry either. */
-const TURN = 3.65;
-
-const toLight = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
-const toCss = (light) => `rgb(${light.map((v) => Math.round(255 * Math.min(1, Math.max(0, v)) ** (1 / 2.2))).join()})`;
-const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-/** Light words sit on the sky. Under them it is never brighter than this, whatever its colour, so they can always be read. */
-const BRIGHTEST = 0.125;
-const readable = (light) => {
-  const level = 0.2126 * light[0] + 0.7152 * light[1] + 0.0722 * light[2];
-  return level > BRIGHTEST ? light.map((v) => (v * BRIGHTEST) / level) : light;
-};
-
-/** The colours for a time of day and a number of finished steps (parts of a step while the sun moves). */
-function skyFor({ evening = false, steps = 0, dark = false } = {}) {
-  if (evening) return { colours: EVENING.map(toLight), floor: EVENING_FLOOR, day: false };
-  const rows = dark ? DARK : MORNING;
-  const at = Math.max(0, Math.min(4, steps));
-  const low = Math.min(3, Math.floor(at));
-  const colours = rows[low].map((hex, i) => mix(toLight(hex), toLight(rows[low + 1][i]), at - low));
-  const day = !dark && at >= TURN;
-  return { colours, floor: day ? DAY_FLOOR : FLOORS[Math.round(at)], day };
-}
-
-/** The same picture in plain colours: what is there before the first drawing, and all there is without WebGL. */
-function cssSky({ colours, horizon, sun, clear, day = false }) {
-  const [top, middle, edge, far, near, , disc] = colours;
-  const held = day ? (light) => light : readable;
-  const px = (n) => `${Math.round(n * 10) / 10}px`;
-  const layers = [];
-  if (sun.y + sun.r > 0) {
-    // Under the horizon the water hides it, so only what is above is drawn.
-    layers.push(`linear-gradient(transparent ${px(horizon)},${toCss(held(far))} ${px(horizon)},${toCss(near)} ${px(horizon + 120)})`);
-    layers.push(`radial-gradient(circle at ${px(sun.x)} ${px(horizon - sun.y)},${toCss(disc)} ${px(sun.r - 1)},transparent ${px(sun.r)})`);
-  }
-  layers.push(`linear-gradient(${toCss(held(top))} 0,${toCss(held(middle))} ${px(horizon * 0.55)},${toCss(held(edge))} ${px(horizon - clear)},${toCss(edge)} ${px(horizon)},${toCss(held(far))} ${px(horizon)},${toCss(near)} ${px(horizon + 120)})`);
-  return layers.join(",");
-}
-
-const PAINT = `precision highp float;
-uniform vec2 R;uniform float P,H,T,NT,ST,CL,LC,SH,HELD;uniform vec4 S;uniform vec3 Z,M,O,A,W,G,D;
-float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
-float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=p*2.03+vec2(17.1,9.2);a*=.5;}return s;}
-float gw(vec2 p,out float w){vec2 q=p-S.xy;float d=length(q*vec2(1.,1.12));w=exp(-d/(S.z*2.6+30.));float b=exp(-abs(p.y-H)/52.)*exp(-abs(q.x)/210.);return S.w*(exp(-d/(S.z*.9+10.))*.5+w*.44+b*.36);}
-vec3 base(vec2 p){float t=clamp((H-p.y)/SH,0.,1.);vec3 c=mix(O,M,smoothstep(0.,.44,t));c=mix(c,Z,smoothstep(.26,.95,t));float w,g=gw(p,w);return c+G*g*(1.-c*.75);}
-vec3 ce(vec3 c,float k){float l=dot(max(c,0.),vec3(.2126,.7152,.0722))/${BRIGHTEST};return c*mix(1.,pow(1.+pow(l,5.),-.2),k);}
-void main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/P;vec2 q=p-S.xy;float rr=S.z,l=length(q),aa=1.1/P;vec3 c;
-if(p.y<H){float t=clamp((H-p.y)/SH,0.,1.);c=base(p);
-if(ST>.01){vec2 g=p/15.;vec2 id=floor(g);float r=h1(id+3.7);if(r>.86){vec2 o=fract(g)-.5-(vec2(h1(id+1.3),h1(id+8.1))-.5)*.7;float b=pow((r-.86)/.14,3.);float tw=.72+.28*sin(T*(.5+r)+r*90.);c+=vec3(.95,.96,1.)*smoothstep(.055+.07*b,0.,length(o))*(.3+.9*b)*tw*ST*smoothstep(.08,.5,t);}}
-float da=0.;float a=1.-smoothstep(rr-aa,rr+aa,l);if(a>0.){float k=l/rr;vec3 s=mix(D,D*mix(vec3(1.),G,.85),pow(k,4.)*.45*(1.-NT));
-if(NT>.01){vec2 m=q/rr;float mr=fb(m*1.5+4.2)*.74+fb(m*4.5+9.)*.26;float z=sqrt(max(0.,1.-k*k));float li=clamp(dot(vec3(m,z),normalize(vec3(-.52,-.3,.8))),0.,1.);s=mix(s,D*(1.-.30*smoothstep(.40,.68,mr))*(.56+.62*pow(li,.7)),NT);}da=a;c=mix(c,s,a);}
-if(CL>.005){float y=H-p.y;vec2 u=vec2(p.x*.0038+T*.004,y*.0148/(1.+y*.0011));float n=fb(u+.6*fb(u*1.7+3.));float m=smoothstep(.46,.86,n)*CL;float w,g=gw(p,w);vec3 hi=mix(M,D,.10+.5*max(w,smoothstep(.12,.5,M.g)))+G*(g*.8+w*.4),lo=mix(M,Z,.55);c=mix(c,mix(hi,lo,smoothstep(.46,.72,n)*.35),clamp(m*(.35+.65*smoothstep(0.,.12,t))*(1.-.62*smoothstep(.72,.96,t)),0.,.92)*(1.-da));}
-c=ce(c,HELD*(1.-da)*smoothstep(LC*.1,LC,H-p.y));
-float r1=5.+13.*fb(vec2(p.x*.0104+1.7,5.3));c=mix(c,mix(A,O,.3)*.58,(1.-smoothstep(r1-1.,r1+1.,H-p.y))*.86);
-}else{float y=p.y-H,z=1./(y+7.);vec2 u=vec2((p.x-R.x/P*.5)*z*3.4+4.,log(y+7.)*13.);float n=ns(u+vec2(T*.07,T*.30))*.58+ns(u*vec2(2.3,2.2)+vec2(-T*.10,T*.42))*.42;float n2=fb(vec2(p.x*.008,y*.03)+vec2(T*.03,T*.05));
-vec2 m=vec2(p.x+(n-.5)*y*.55,H-y*.62-(n-.5)*(14.+y*.35));vec3 rf=base(m);vec3 wb=mix(A,W,1.-exp(-y/150.));c=mix(wb,rf,exp(-y/170.)*.72+.06);c*=1.+(n2-.5)*.16;
-float hw=rr*.62+y*.2;float dx=(p.x-S.x+(n-.5)*(8.+y*.32))/hw;float co=exp(-dx*dx);float up=clamp((H+rr*1.6-S.y)/(rr*1.8),0.,1.);float gl=smoothstep(.50-.10*co,.80,n);c+=mix(G,D,.35)*co*(.10+gl*1.25)*(.3+.7*up)*exp(-y/(150.+rr*2.2))*(1.-c*.6);
-c+=mix(O,D,.5)*smoothstep(.80,.93,ns(u*vec2(2.6,2.4)+vec2(T*.12,T*.5)))*.22*exp(-y/210.)*(1.-c);
-c=mix(c,O+G*.3*exp(-abs(q.x)/170.)*S.w,exp(-y/2.2)*.35);c=ce(c,HELD*smoothstep(8.,26.,y));}
-c=pow(max(c,0.),vec3(.4545));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.03;gl_FragColor=vec4(c,1.);}`;
-
-const NAMES = ["R", "P", "H", "T", "NT", "ST", "CL", "LC", "SH", "HELD", "S", "Z", "M", "O", "A", "W", "G", "D"];
-
-function brush(canvas) {
-  const gl = canvas.getContext?.("webgl", { antialias: false, alpha: false, powerPreference: "low-power" });
-  if (!gl) return null;
-  const program = gl.createProgram();
-  for (const [kind, text] of [[gl.VERTEX_SHADER, "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}"], [gl.FRAGMENT_SHADER, PAINT]]) {
-    const shader = gl.createShader(kind);
-    gl.shaderSource(shader, text);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return null;
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const corner = gl.getAttribLocation(program, "a");
-  gl.enableVertexAttribArray(corner);
-  gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-  const at = Object.fromEntries(NAMES.map((name) => [name, gl.getUniformLocation(program, name)]));
-  return ({ width, height, scale, time, colours, horizon, sun, clear, night, stars, clouds, glow, day }) => {
-    const w = Math.max(1, Math.round(width * scale));
-    const h = Math.max(1, Math.round(height * scale));
-    if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
-    gl.viewport(0, 0, w, h);
-    gl.uniform2f(at.R, w, h);
-    gl.uniform4f(at.S, sun.x, horizon - sun.y, sun.r, glow);
-    for (const [name, value] of [["P", scale], ["H", horizon], ["T", time], ["NT", night], ["ST", stars], ["CL", clouds], ["LC", clear], ["SH", Math.max(420, horizon)], ["HELD", Number(!day)]]) gl.uniform1f(at[name], value);
-    ["Z", "M", "O", "A", "W", "G", "D"].forEach((name, i) => gl.uniform3fv(at[name], colours[i]));
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-  };
-}
-
-const TRAVEL_MS = 1600;
-const ease = (t) => 1 - (1 - t) ** 3;
-
-/**
- * Draws into `box`: plain colours at once, the living picture over them when the phone can.
- * It stops when nobody can see it: page hidden, Today closed, or the horizon scrolled away.
- */
-function createSky(box, onDay = () => {}, win = window) {
-  const canvas = box.querySelector("canvas");
-  const calm = win.matchMedia?.("(prefers-reduced-motion:reduce)");
-  let paint = null;
-  let goal = null;
-  let shown = null;
-  let travel = null;
-  let frame = 0;
-  let last = 0;
-  let time = 3;
-  let sharp = 1;
-  let count = 0;
-  let slow = 0;
-  let seen = true;
-  let ended = false;
-
-  function start() {
-    try {
-      paint = brush(canvas);
-    } catch {
-      paint = null;
-    }
-  }
-  function picture() {
-    const { width, height, horizon, left, across, up, lift = 0, evening, dark, radius } = goal;
-    const sky = skyFor({ evening, steps: shown, dark });
-    const spot = evening ? { x: 0.66 * across, y: 0.46 * up } : sunAt(shown, across, up);
-    // Where the four words stand as a list, the sun rises over the list and never behind it.
-    if (!evening) spot.y += lift * Math.min(1, shown);
-    return {
-      ...sky, width, height, horizon, clear: goal.clear, sun: { x: left + spot.x, y: spot.y, r: radius },
-      night: Number(evening), stars: evening ? 0.55 : Math.max(0, 0.5 - shown), clouds: evening ? 0.35 : 0.4, glow: !evening && shown < 1 ? 0.72 + 0.28 * shown : 0.9,
-    };
-  }
-  function draw() {
-    const now = picture();
-    onDay(now.day);
-    box.style.backgroundImage = cssSky(now);
-    canvas.hidden = !paint;
-    if (paint) paint({ ...now, time, scale: Math.min(win.devicePixelRatio || 1, 1.6) * sharp });
-  }
-  function step(at) {
-    frame = 0;
-    if (ended || !goal) return;
-    const gap = Math.min(100, at - last);
-    // Between moves the water only drifts, so half the frames are enough.
-    if (!travel && gap < 30) {
-      frame = win.requestAnimationFrame(step);
-      return;
-    }
-    last = at;
-    time += gap / 1000;
-    if (travel) {
-      travel.from ??= at;
-      const part = Math.min(1, (at - travel.from) / TRAVEL_MS);
-      shown = travel.start + (travel.end - travel.start) * ease(part);
-      if (part === 1) travel = null;
-    }
-    draw();
-    if (paint) {
-      count += 1;
-      if (gap > 60) slow += 1;
-      if (count === 40) {
-        if (slow > 16) sharp *= 0.7;
-        if (sharp < 0.4) paint = null;
-        count = slow = 0;
-      }
-    }
-    wake();
-  }
-  function wake() {
-    const moving = travel || (paint && !calm?.matches);
-    if (!frame && !ended && goal && seen && !win.document.hidden && moving) frame = win.requestAnimationFrame(step);
-  }
-  function place(next) {
-    if (ended) return;
-    const jump = !goal || calm?.matches || next.evening || goal.evening;
-    const moved = goal && next.steps !== goal.steps;
-    goal = next;
-    if (jump) {
-      shown = next.steps;
-      travel = null;
-    } else if (moved) travel = { start: shown, end: next.steps };
-    draw();
-    wake();
-  }
-  const awake = () => {
-    last = win.performance.now();
-    if (goal && !win.document.hidden) draw();
-    wake();
-  };
-  const lost = (event) => {
-    event.preventDefault();
-    paint = null;
-    if (goal) draw();
-  };
-  const back = () => {
-    start();
-    awake();
-  };
-  const watch = win.IntersectionObserver ? new win.IntersectionObserver((all) => {
-    seen = all[all.length - 1].isIntersecting;
-    if (seen) awake();
-    else if (frame) {
-      win.cancelAnimationFrame(frame);
-      frame = 0;
-    }
-  }) : null;
-  watch?.observe(box);
-  canvas.addEventListener("webglcontextlost", lost);
-  canvas.addEventListener("webglcontextrestored", back);
-  win.document.addEventListener("visibilitychange", awake);
-  calm?.addEventListener?.("change", awake);
-  start();
-  return {
-    place,
-    end() {
-      ended = true;
-      if (frame) win.cancelAnimationFrame(frame);
-      watch?.disconnect();
-      canvas.removeEventListener("webglcontextlost", lost);
-      canvas.removeEventListener("webglcontextrestored", back);
-      win.document.removeEventListener("visibilitychange", awake);
-      calm?.removeEventListener?.("change", awake);
-    },
-  };
-}
-return{sunAt,STEP_X,skyFor,cssSky,createSky};
-})();
-/** The growth card hands over its own way to open a step, so the main button has no way in of its own. */
-var mpLook29Open=null;
-var MP_LOOK29_NAMES={settle:`Breathe`,verse:`Verse`,reading:`Read`,win:`One win`};
-var MP_LOOK29_NEXT={settle:`Start my morning`,verse:`Next: the verse`,reading:`Next: a short read`,win:`Next: one win`};
-/** Until MindPal's own day turns: the next of midnight, noon and six, by the phone's clock. */
-function mpLook29Wait(now=new Date()){
-  let hour=now.getHours(),next=new Date(now);
-  next.setHours(hour<12?12:hour<18?18:24,0,1,0);
-  return Math.max(1000,next-now);
-}
-/** The page moves under the finger, so a second tap would press whatever came there. Only Today's own panels wait; the bars and Need support? never do. */
-function mpLook29Hold(){
-  let hub=document.querySelector(`.mp-today-hub`),until=performance.now()+900;
-  function stop(e){
-    if(performance.now()<until&&(e.type===`mousedown`||e.detail)&&!e.target.closest(`.mp29-main`)){e.preventDefault();e.stopPropagation()}
-  }
-  [`mousedown`,`click`].forEach(e=>hub.addEventListener(e,stop,!0));
-  setTimeout(()=>[`mousedown`,`click`].forEach(e=>hub.removeEventListener(e,stop,!0)),950);
-}
-function mpLook29Go(step){
-  mpLook29Hold();
-  mpLook29Open&&mpLook29Open(step);
-  requestAnimationFrame(()=>{
-    let at=document.querySelector(`.mp-individual-growth .mp-day-step.is-current .mp-step-main`);
-    if(!at)return;
-    at.focus({preventScroll:!0});
-    at.closest(`li`).scrollIntoView({block:`start`,behavior:matchMedia(`(prefers-reduced-motion:reduce)`).matches?`auto`:`smooth`});
-  });
-}
-function mpLook29Top({name:n}){
-  let[growth,setGrowth]=(0,_.useState)(()=>mpIndividualGrowth.loadGrowth(mpPackA)),[,setTurn]=(0,_.useState)(0),hero=(0,_.useRef)(null),sky=(0,_.useRef)(null),state=(0,_.useRef)(null);
-  let part=mpCalendar.partOfDay(),evening=part===`evening`,ids=mpIndividualGrowth.GROWTH_STEP_IDS,next=mpIndividualGrowth.nextGrowthStep(growth);
-  let marks=ids.map(e=>mpIndividualGrowth.growthStepStatus(growth,e)),sunOn=marks.lastIndexOf(`done`)+1;
-  state.current={evening,steps:sunOn};
-
-  (0,_.useEffect)(()=>{
-    let timer=0;
-    function look(){setGrowth(mpIndividualGrowth.loadGrowth(mpPackA));setTurn(e=>e+1)}
-    function wait(){timer=setTimeout(()=>{look();mpIndividualGrowth.notifyGrowthChange();wait()},mpLook29Wait())}
-    function back(){if(!document.hidden)look()}
-    window.addEventListener(mpIndividualGrowth.GROWTH_CHANGE_EVENT,look);
-    document.addEventListener(`visibilitychange`,back);
-    wait();
-    return()=>{clearTimeout(timer);window.removeEventListener(mpIndividualGrowth.GROWTH_CHANGE_EVENT,look);document.removeEventListener(`visibilitychange`,back)};
-  },[]);
-
-  function place(){
-    let box=hero.current,space=box&&box.closest(`.workspace`),line=box&&box.querySelector(`.mp29-line`);
-    if(!space||!sky.current)return;
-    let page=space.getBoundingClientRect(),end=box.getBoundingClientRect(),area=line.getBoundingClientRect(),low=[...line.querySelectorAll(`li>span`)].map(e=>e.getBoundingClientRect().bottom);
-    let height=end.bottom-page.top,horizon=area.bottom-page.top,root=document.documentElement;
-    root.style.setProperty(`--mp29-h`,`${height}px`);
-    root.style.setProperty(`--mp29-hz`,`${horizon}px`);
-    let now=state.current,radius=(now.evening?46:38)*(innerHeight<=620?.72:1),rise=box.classList.contains(`is-tight`)?box.querySelector(`.mp29-rise`).offsetHeight:0;
-    let shade=matchMedia(`(prefers-color-scheme:dark)`).matches,under=mpSky29.skyFor({...now,dark:shade});
-    root.style.setProperty(`--mp29-floor`,under.floor);
-    root.classList.toggle(`mp29-day`,under.day);
-    sky.current.place({...now,width:page.width,height:height+140,horizon,left:area.left-page.left,across:area.width,up:rise?rise-2*radius-12:area.height,lift:rise?area.height-rise+radius+6:0,radius,
-      clear:Math.max(24,Math.min(60,area.bottom-Math.max(...low,area.top)-3)),dark:shade});
-  }
-  /** Four words on one line need room. With large letters or a very small phone they stand in a list instead. */
-  function fit(){
-    let box=hero.current,line=box&&box.querySelector(`.mp29-line`);
-    if(!line)return;
-    box.classList.remove(`is-tight`);
-    let area=line.getBoundingClientRect(),words=[...line.querySelectorAll(`li>span`)].map(e=>e.getBoundingClientRect());
-    let dots=[...line.querySelectorAll(`li>i`)].map(e=>e.getBoundingClientRect()),meet=(a,b)=>a.left<b.right+4&&b.left<a.right+4&&a.top<b.bottom&&b.top<a.bottom;
-    let clash=words.some((a,i)=>a.left<area.left-14||a.right>area.right+14||a.top<area.top-24||words.some((b,j)=>j>i&&meet(a,b))||dots.some((b,j)=>j!==i&&meet(a,b)));
-    box.classList.toggle(`is-tight`,clash);
-    place();
-  }
-  (0,_.useEffect)(()=>{
-    let root=document.documentElement,box=hero.current,gone=!1,busy=0;
-    root.classList.add(`mp-look-29`);
-    sky.current=mpSky29.createSky(box.querySelector(`.mp29-sky`),day=>root.classList.toggle(`mp29-daysky`,day));
-    let again=()=>{if(!busy&&!gone)busy=requestAnimationFrame(()=>{busy=0;gone||fit()})};
-    let size=typeof ResizeObserver<`u`?new ResizeObserver(again):null,shade=matchMedia(`(prefers-color-scheme:dark)`);
-    size&&[box,box.closest(`.workspace`)].forEach(e=>e&&size.observe(e));
-    window.addEventListener(`resize`,again);
-    shade.addEventListener&&shade.addEventListener(`change`,again);
-    document.fonts&&document.fonts.ready.then(again);
-    fit();
-    return()=>{gone=!0;cancelAnimationFrame(busy);size&&size.disconnect();window.removeEventListener(`resize`,again);shade.removeEventListener&&shade.removeEventListener(`change`,again);sky.current.end();sky.current=null;root.classList.remove(`mp-look-29`,`mp29-day`,`mp29-daysky`);[`--mp29-h`,`--mp29-hz`,`--mp29-floor`].forEach(e=>root.style.removeProperty(e))};
-  },[]);
-  (0,_.useEffect)(fit,[evening,marks.join(),n]);
-
-  // The line stops where the sun is.
-  let at=mpSky29.sunAt(sunOn,100,100),gap=sunOn?`radial-gradient(circle 44px at ${at.x}% ${100-at.y}%,#0000 97%,#000)`:void 0;
-  let tick=(0,A.jsx)(`svg`,{viewBox:`0 0 24 24`,"aria-hidden":!0,children:(0,A.jsx)(`path`,{d:`M5 12.5l4.5 4.5L19 7.5`})});
-  return(0,A.jsxs)(`header`,{className:`today-greeting mp29-hero${evening?` is-evening`:``}`,ref:hero,children:[
-    (0,A.jsx)(`div`,{className:`mp29-sky`,"aria-hidden":!0,children:(0,A.jsx)(`canvas`,{hidden:!0})}),
-    (0,A.jsxs)(`div`,{className:`mp29-date`,children:[
-      (0,A.jsx)(`p`,{className:`eyebrow`,children:`TODAY`}),
-      (0,A.jsx)(`p`,{className:`mp-civil-date`,children:mpCalendar.formatCivilDate()}),
-      mpFaith.isCopticDateEnabled()?(0,A.jsx)(`p`,{className:`muted mp-coptic-date`,children:mpCalendar.formatCopticLabel()}):null
-    ]}),
-    (0,A.jsx)(`h1`,{children:n?[`Good ${part}, `,(0,A.jsx)(`span`,{children:`${n}.`},`name`)]:`Good ${part}.`}),
-    (0,A.jsx)(`p`,{className:`lede mp-hub-flow`,children:mpTodaySteps.HUB_FLOW_LINE}),
-    (0,A.jsxs)(`div`,{className:`mp29-line`,children:[
-      (0,A.jsx)(`i`,{className:`mp29-rise`,"aria-hidden":!0}),
-      evening?null:(0,A.jsx)(`svg`,{className:`mp29-path`,style:{maskImage:gap,WebkitMaskImage:gap},viewBox:`0 0 100 100`,preserveAspectRatio:`none`,"aria-hidden":!0,children:(0,A.jsx)(`path`,{d:`M0 100Q47.5 11.5 95 11.5`})}),
-      evening?null:(0,A.jsx)(`ol`,{"aria-label":`Individual Growth steps`,children:ids.map((e,t)=>{
-        let r=marks[t],i=mpSky29.sunAt(t+1,100,100);
-        return(0,A.jsxs)(`li`,{className:`${r===`todo`?``:`is-${r}`}${e===next?` is-next`:``}${t+1===sunOn?` has-sun`:``}`,style:{left:`${i.x}%`,bottom:`${i.y}%`},children:[
-          (0,A.jsx)(`i`,{"aria-hidden":!0}),
-          (0,A.jsxs)(`span`,{children:[r===`done`?tick:null,MP_LOOK29_NAMES[e],r===`done`?(0,A.jsx)(`span`,{className:`mp29-said`,children:`, done`}):null,r===`skipped`?(0,A.jsx)(`small`,{children:` skipped`}):null]})
-        ]},e)
-      })})
-    ]}),
-    evening?null:(0,A.jsx)(`div`,{className:`mp29-act`,children:next?(0,A.jsx)(`button`,{type:`button`,className:`mp29-main`,onClick:()=>mpLook29Go(next),children:MP_LOOK29_NEXT[next]}):(0,A.jsx)(`h2`,{children:`Your morning is done`})})
-  ]});
-}
 function Rr({name:e,onOpenVerse:t,onOpenFocus:n,onWriteJournal:r,onOpenLater:i,onOpenEvening:a,onAddWin:o,onOpenMaddy:s,onOpenProblem:v,onOpenTeamRitual:w,onOpenReflect:R,onOpenAppointment:Q}){
   let c=mpSignedInName(e),l=mpCalendar.partOfDay(),[u,d]=(0,_.useState)(()=>mpTodaySteps.loadDay()),[faithAsk,setFaithAsk]=(0,_.useState)(()=>mpNeedsFaithSetup()),[profileAsk,setProfileAsk]=(0,_.useState)(()=>mpNeedsProfileSetup());
   (0,_.useEffect)(()=>{function e(){d(mpTodaySteps.loadDay())}function n(){setFaithAsk(mpNeedsFaithSetup());setProfileAsk(mpNeedsProfileSetup())}window.addEventListener(`visibilitychange`,e);window.addEventListener(`mindpal-session-change`,n);window.addEventListener(mpFaith.FAITH_CHANGE_EVENT,n);e();n();return()=>{window.removeEventListener(`visibilitychange`,e);window.removeEventListener(`mindpal-session-change`,n);window.removeEventListener(mpFaith.FAITH_CHANGE_EVENT,n)}},[]);
@@ -22028,7 +21673,13 @@ function Rr({name:e,onOpenVerse:t,onOpenFocus:n,onWriteJournal:r,onOpenLater:i,o
   }
   let h={readings:openPeaceful,focus:n,later:i||n,evening:r||a};
   return(0,A.jsxs)(`section`,{className:`today-shortcuts mp-today-hub`,"aria-label":`Today’s steps`,children:[
-    (0,A.jsx)(mpLook29Top,{name:c}),
+    (0,A.jsxs)(`header`,{className:`today-greeting`,children:[
+      (0,A.jsx)(`p`,{className:`eyebrow`,children:`TODAY`}),
+      (0,A.jsx)(`p`,{className:`mp-civil-date`,children:mpCalendar.formatCivilDate()}),
+      p?(0,A.jsx)(`p`,{className:`muted mp-coptic-date`,children:mpCalendar.formatCopticLabel()}):null,
+      (0,A.jsx)(`h1`,{children:c?`Good ${l}, ${c}.`:`Good ${l}.`}),
+      (0,A.jsx)(`p`,{className:`lede mp-hub-flow`,children:mpTodaySteps.HUB_FLOW_LINE})
+    ]}),
     (0,A.jsx)(mpWinsPanel,{variant:`winOfDay`}),
     (0,A.jsx)(mpIndividualGrowthCard,{onOpenJournal:o||r,onOpenReadings:t}),
     (0,A.jsx)(mpTodayTalkRow,{onReflect:R,onAppointment:Q}),
