@@ -2,6 +2,10 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { addBarTopStyles } from "../src/bar-tops/build-step.mjs";
+import { BAR_TOPS_ON } from "../src/bar-tops/switch.js";
+import { addDiaryLookStyles } from "../src/diary-look/build-step.mjs";
+import { DIARY_LOOK_ON } from "../src/diary-look/switch.js";
 
 const root = dirname(fileURLToPath(new URL(".", import.meta.url)));
 const html = readFileSync(join(root, "index.html"), "utf8");
@@ -14,7 +18,10 @@ execFileSync("node", ["--check", jsPath], { cwd: root });
 const js = readFileSync(jsPath, "utf8");
 const policy = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/i)?.[1].replaceAll("&#39;", "'");
 const connections = policy?.split(";").map(rule => rule.trim()).filter(rule => /^connect-src\b/i.test(rule));
+const styles = readFileSync(join(root, "assets", cssName), "utf8");
 const checks = [
+  [styles.split(addBarTopStyles("", { on: true })).length - 1 === Number(BAR_TOPS_ON), "the look of the bars and titles goes with its switch, once"],
+  [styles.split(addDiaryLookStyles("", { on: true })).length - 1 === Number(DIARY_LOOK_ON), "the look of the diary and win pages goes with its switch, once"],
   [html.includes('src="/mindpal/assets/'), "index.html keeps /mindpal/ JS path"],
   [html.includes('href="/mindpal/assets/'), "index.html keeps /mindpal/ CSS path"],
   [jsName !== "index-3cb5ea74.js" && !html.includes("index-3cb5ea74.js") && !sw.includes("index-3cb5ea74.js"), "index.html/sw do not still load the pre-chat index-3cb5ea74.js hash"],

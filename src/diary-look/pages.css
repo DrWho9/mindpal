@@ -1,0 +1,192 @@
+/* Piece 5. Use Today's local faces when available, system fonts otherwise.
+   The page top, Talk to diary, consent dialogs and the support bar retain their own styles. */
+.mp-lane-journal,
+dialog.mp-look[open] .mp-look-page {
+  --journal-display: "MP Newsreader", Georgia, serif;
+  --journal-body: "MP Figtree", system-ui, sans-serif;
+  --journal-size: max(16px, 1.1333rem);
+}
+.mp-lane-journal {
+  --journal-ink: #3b1409;
+  --journal-soft: #663629;
+  --journal-paper: #fde2d0;
+  --journal-field: #fff5eb;
+  --journal-edge: #99634d;
+  --journal-sky: linear-gradient(155deg, #f5b795, #fbd2b6 72%, #ffe3c6);
+}
+@media (prefers-color-scheme: dark) {
+  .mp-lane-journal {
+    --journal-ink: #ffe3d2;
+    --journal-soft: #f3c5a9;
+    --journal-paper: #3d1d15;
+    --journal-field: #2a130e;
+    --journal-edge: #c2876e;
+    --journal-sky: linear-gradient(155deg, #1e0d0a, #4a2118 72%, #2a130e);
+  }
+}
+
+/* Keep the original grid, including the existing small-screen rules for the aside. */
+.mp-lane-journal :is(.mp-wins-journal, .storage-choice, .diary-editor, .diary-aside, .note, .search) {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: clamp(14px, 4vw, 28px);
+  border: 0;
+  border-radius: 26px;
+  background: var(--journal-paper);
+  color: var(--journal-ink);
+  font: 400 var(--journal-size)/1.48 var(--journal-body);
+  overflow-wrap: anywhere;
+}
+.mp-lane-journal .mp-wins-journal,
+.mp-lane-journal .diary-editor {
+  background: var(--journal-sky);
+}
+.mp-lane-journal :is(.storage-choice, .editor-heading, .editor-footer, .section-title, .mp-wins-list li) {
+  flex-wrap: wrap;
+}
+.mp-lane-journal .storage-choice > div {
+  min-width: 0;
+  flex: 1 1 18rem;
+}
+.mp-lane-journal .mp-kept-notes,
+.mp-lane-journal .diary-reflection {
+  background: var(--journal-field);
+  border-radius: 18px;
+  padding: 14px;
+}
+.mp-lane-journal .diary-reflection ol {
+  padding-inline-start: 1.4em;
+}
+/* Keep class and span selectors out of the type reset so the reading styles below win. */
+.mp-lane-journal :is(.mp-wins-journal, .storage-choice, .diary-editor, .diary-aside, .note)
+  :is(p, h4, li, label, summary, time),
+.mp-lane-journal :is(.mp-wins-journal, .storage-choice, .diary-editor, .diary-aside, .note)
+  :is(.eyebrow, .editor-heading),
+.mp-lane-journal .diary-editor :is(.editor-heading, .editor-footer) span {
+  font: inherit;
+  color: var(--journal-ink);
+}
+.mp-lane-journal :is(.mp-wins-journal, .diary-editor, .diary-aside, .storage-choice) :is(label, summary, h4) {
+  font-weight: 650;
+}
+.mp-lane-journal :is(.mp-wins-journal, .diary-editor) h2,
+.mp-lane-journal :is(.storage-choice, .diary-aside) h3 {
+  font: 340 clamp(1.8rem, 7vw, 2.6rem)/1.08 var(--journal-display);
+  letter-spacing: -.032em;
+  color: var(--journal-ink);
+}
+.mp-lane-journal .diary-editor h2 {
+  font-size: clamp(2rem, 9vw, 3.6rem);
+}
+.mp-lane-journal :is(.note p, .mp-wins-list li span) {
+  font: 400 max(20px, 1.4rem)/1.4 var(--journal-display);
+}
+.mp-lane-journal .mp-wins-list li { border-color: var(--journal-edge); }
+.mp-lane-journal :is(.mp-wins-journal input, .search input),
+.mp-lane-journal #diary-body {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  color: var(--journal-ink);
+  font: 400 var(--journal-size)/1.45 var(--journal-body);
+}
+.mp-lane-journal .mp-wins-journal input {
+  border-radius: 22px;
+  border: 1px solid var(--journal-edge);
+  padding: 14px 16px;
+  background: var(--journal-field);
+}
+.mp-lane-journal .search {
+  padding: 14px 18px;
+  border: 1px solid var(--journal-edge);
+}
+.mp-lane-journal #diary-body {
+  background: transparent;
+  border-bottom: 2px solid var(--journal-edge);
+  padding: 12px 0;
+  font: 400 max(22px, 1.6rem)/1.36 var(--journal-display);
+}
+.mp-lane-journal :is(.mp-wins-journal input, .search input, #diary-body)::placeholder {
+  color: var(--journal-soft);
+  opacity: 1;
+}
+.mp-lane-journal :is(.mp-wins-journal, .storage-choice, .diary-editor, .note) button,
+.mp-lane-journal .section-title .text-button {
+  max-width: 100%;
+  min-height: 48px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font: 600 var(--journal-size)/1.3 var(--journal-body);
+}
+.mp-lane-journal :is(.mp-wins-journal, .storage-choice, .diary-editor) :is(.primary, .secondary) {
+  padding: 12px 18px;
+  border: 1px solid var(--journal-ink);
+  border-radius: 28px;
+  background: var(--journal-ink);
+  color: var(--journal-field);
+}
+.mp-lane-journal .storage-choice .secondary {
+  background: var(--journal-field);
+  color: var(--journal-ink);
+}
+.mp-lane-journal :is(.note, .diary-editor) .text-button {
+  color: var(--journal-ink);
+}
+.mp-lane-journal :is(.mp-wins-journal, .storage-choice, .diary-editor, .note, .search) :focus-visible {
+  outline: 3px solid var(--journal-ink);
+  outline-offset: 3px;
+}
+
+/* Win sheets keep the existing night reading mode, sticky tabs and support clearance.
+   No rules for the full-screen photo, the unsaved-changes alert or the bar. */
+dialog.mp-look[open] .mp-look-page {
+  color: #ffe3d2;
+  background: linear-gradient(170deg, #1e0d0a, #3d1d15 25rem, #2a130e);
+  min-height: 100%;
+  font: 400 var(--journal-size)/1.48 var(--journal-body);
+  overflow-wrap: anywhere;
+}
+dialog.mp-look[open] .mp-look-top {
+  background: #1e0d0a;
+  border-color: #785045;
+}
+dialog.mp-look[open] .mp-look-page h1 {
+  color: inherit;
+  font: 310 clamp(2.35rem, 11vw, 3.8rem)/1.04 var(--journal-display);
+  letter-spacing: -.038em;
+  overflow-wrap: anywhere;
+}
+dialog.mp-look[open] .mp-look-page :is(.mp-look-text, .mp-look-end, textarea, .mp-look-days strong) {
+  font: 400 max(22px, 1.5rem)/1.4 var(--journal-display);
+}
+dialog.mp-look[open] .mp-look-page :is(.mp-look-soft, time, .mp-look-quiet) {
+  color: #f3c5a9;
+  font-size: var(--journal-size);
+}
+dialog.mp-look[open] .mp-look-page button:where(:not(.mp-look-photo, .mp-look-days button, .mp-look-quiet)) {
+  border-radius: 28px;
+  border-color: #c2876e;
+  color: inherit;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+dialog.mp-look[open] .mp-look-page .mp-look-top button { padding-inline: 10px; }
+dialog.mp-look[open] .mp-look-page .mp-look-top button:hover { background: #51291f; }
+dialog.mp-look[open] .mp-look-page .mp-look-top button[aria-current],
+dialog.mp-look[open] .mp-look-page button.mp-look-main {
+  background: #ffe3d2;
+  color: #3b1409;
+  box-shadow: none;
+}
+dialog.mp-look[open] .mp-look-days button {
+  color: inherit;
+  border-color: #c2876e;
+}
+dialog.mp-look[open] .mp-look-edit textarea {
+  background: #2a130e;
+  color: inherit;
+  border-color: #c2876e;
+  border-radius: 22px;
+}
+dialog.mp-look[open] .mp-look-page :focus-visible { outline-color: #ffe3d2; }
+dialog.mp-look[open] .mp-look-foot { flex-wrap: wrap; }

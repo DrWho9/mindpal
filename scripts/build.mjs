@@ -20,6 +20,8 @@ import { mergeTtsAudioCatalog } from "../src/tts/audio.js";
 import { THEME_LABEL_TO_TAGS } from "../src/problems/theme-map.js";
 import { brainRuntime, brainStyles, patchBrainRoutes } from "../src/brain/build-extension.mjs";
 import { addTodayLook, addTodayLookFonts, addTodayLookStyles } from "../src/today-look/build-step.mjs";
+import { addBarTopStyles } from "../src/bar-tops/build-step.mjs";
+import { addDiaryLookStyles } from "../src/diary-look/build-step.mjs";
 
 const root = dirname(fileURLToPath(new URL(".", import.meta.url)));
 const vendorDir = join(root, "vendor", "daystart-8f78bb0");
@@ -1541,7 +1543,7 @@ execFileSync("node", ["--test",
 snapshotBaseline();
 mkdirSync(assetsDir, { recursive: true });
 const js = addTodayLook(patchHelpPage(patchJs(readFileSync(join(vendorDir, "index-BiA2yEms.js"), "utf8"))));
-const css = addTodayLookStyles(patchCss(readFileSync(join(vendorDir, "index-CLdVgkKd.css"), "utf8")));
+const css = addDiaryLookStyles(addBarTopStyles(addTodayLookStyles(patchCss(readFileSync(join(vendorDir, "index-CLdVgkKd.css"), "utf8")))));
 const jsFile = `index-${shortHash(js)}.js`;
 const cssFile = `index-${shortHash(css)}.css`;
 writeFileSync(join(assetsDir, jsFile), js);
