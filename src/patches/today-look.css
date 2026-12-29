@@ -1,0 +1,114 @@
+/* The new look of Today (today-look.inject.js). The class is on the page only while Today is open, so no other page changes. */
+@font-face{font-family:"MP Newsreader";src:url(/mindpal/fonts/newsreader-latin.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"MP Figtree";src:url(/mindpal/fonts/figtree-latin.woff2) format("woff2");font-weight:300 900;font-display:swap}
+.mp-look-29{--mp29-words:#fffaf0;--mp29-sky-words:#fffaf0;--mp29-open:#0e2339;--mp29-wrong:#ffd9cf;--mp29-halo:#fffaf047;--mp29-pane:#fffaf01c;--mp29-well:#050f2259;--mp29-line:#fffaf042;--mp29-press:#fffaf024;--mp29-next:#ffdf9f;--mp29-next-words:#2a1705;--mp29-serif:"MP Newsreader",Georgia,serif;--mp29-sans:"MP Figtree",system-ui,sans-serif;background-color:var(--mp29-floor,#0e2339)}
+/* All four steps done, light setting: full daylight, dark words. The greeting turns with the sky, the panels with their floor. */
+.mp-look-29.mp29-day{--mp29-words:#062c3d;--mp29-pane:#062c3d1c;--mp29-well:#ffffff70;--mp29-line:#062c3d42;--mp29-press:#062c3d24;--mp29-open:#f4fbfa;--mp29-wrong:#8a2413}
+.mp-look-29.mp29-daysky{--mp29-sky-words:#0b2440;--mp29-halo:#0b244047}
+/* Under the horizon one solid colour carries everything there is to read, down to the end of the page. */
+.mp-look-29 .workspace{position:relative;background:linear-gradient(transparent var(--mp29-hz,0px),var(--mp29-floor,#0e2339) var(--mp29-h,0px))}
+/* The two bars let the page show through. They keep the colour they stand on today, so Need support? is as easy to see as ever. */
+.mp-look-29 .topbar,.mp-look-29 .bottom-tabs{background-image:linear-gradient(#faf9f5,#faf9f5)}
+/* It goes on a little under the solid colour: Chrome can lose the end of a drawn picture that a bar which stays at the top lies over. */
+.mp-look-29 .mp29-sky{position:absolute;z-index:-1;left:0;top:0;width:100%;height:calc(var(--mp29-h,0px) + 140px);overflow:hidden;pointer-events:none;background-repeat:no-repeat}
+.mp-look-29 .mp29-sky canvas{display:block;width:100%;height:100%}
+.mp-look-29 .mp29-sky canvas[hidden]{display:none}
+
+/* The top: the greeting, the line of the sun, and the one next step. */
+.mp-look-29 .mp29-hero{display:flex;flex-direction:column;margin:0;min-height:max(500px,calc(100vh - 246px));color:var(--mp29-sky-words);font-family:var(--mp29-sans)}
+.mp-look-29 .mp29-hero.is-evening{min-height:max(380px,calc(72vh - 160px))}
+.mp-look-29 .mp29-date{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
+.mp-look-29 .mp29-hero .mp29-date p{margin:0;color:inherit;font:500 1.1333rem/1.4 var(--mp29-sans);letter-spacing:0}
+.mp-look-29 .mp29-hero .mp29-date .eyebrow{font-weight:700;font-size:1.0667rem;letter-spacing:.06em}
+.mp-look-29 .mp29-hero h1{margin:6px 0 14px -.03em;color:inherit;font:290 clamp(3.0933rem,min(15.2vw,17vh),6.8267rem)/.92 var(--mp29-serif);letter-spacing:-.045em;overflow-wrap:anywhere}
+.mp-look-29 .mp29-hero h1 span{display:block}
+.mp-look-29 .mp29-hero .mp-hub-flow{margin:0;max-width:34em;color:inherit;font:400 1.1333rem/1.42 var(--mp29-sans)}
+.mp29-line{position:relative;flex:1;min-height:clamp(178px,27vh,300px);margin-top:30px;max-width:760px;width:100%}
+.is-evening .mp29-line{min-height:clamp(150px,25vh,260px)}
+.mp29-rise{display:none}
+.mp29-path{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.5;stroke-dasharray:1 7;stroke-linecap:round;opacity:.75}
+.mp29-path path{vector-effect:non-scaling-stroke}
+.mp29-line ol{list-style:none;margin:0;padding:0}
+.mp29-line li{position:absolute;width:0;height:0}
+.mp29-line li>i{position:absolute;left:-6.5px;top:-6.5px;width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 2px currentColor}
+.mp29-line li.is-done>i{background:currentColor}
+.mp29-line li.has-sun>i{visibility:hidden}
+.mp29-line li.is-next>i{left:-10px;top:-10px;width:20px;height:20px;background:currentColor;box-shadow:0 0 0 5px var(--mp29-halo)}
+.mp29-line li>span{position:absolute;bottom:17px;left:0;transform:translateX(-50%);display:flex;flex-wrap:nowrap;align-items:center;gap:4px;white-space:nowrap;font-size:1.1333rem;font-weight:500;line-height:1.1}
+.mp29-line li.is-next>span{bottom:22px;font-size:1.2667rem;font-weight:750}
+.mp29-line li.is-skipped>span{flex-direction:column;gap:0}
+.mp29-line li small{font-size:1.0667rem;font-weight:400}
+/* A little to the left, off the line. */
+.mp29-line li:nth-child(1)>span{transform:translateX(-66%)}
+.mp29-line li:nth-child(2)>span{transform:translateX(-60%)}
+/* Beside the sun, never on it. Under it for the last two, where there is no room beside. */
+.mp29-line li.has-sun>span{bottom:auto;top:-.55em;left:46px;transform:none}
+.mp29-line li.has-sun:nth-child(n+3)>span{top:44px;left:0;transform:translateX(-50%)}
+.mp29-line svg:not(.mp29-path){flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.mp29-said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mp29-act{display:flex;justify-content:center;padding:28px 0 26px}
+.mp-look-29 .mp29-act h2{margin:8px 0;color:inherit;font:340 2.0267rem/1.1 var(--mp29-serif);letter-spacing:-.022em;text-align:center}
+.mp29-main{width:100%;max-width:460px;min-height:66px;padding:14px 24px;border:0;border-radius:34px;background:var(--mp29-next);color:var(--mp29-next-words);font:650 1.2667rem/1.2 var(--mp29-sans);letter-spacing:-.005em;cursor:pointer;transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
+.mp29-main:active{transform:scale(.95);transition-duration:.08s}
+/* No room for the line: the same four words as a list on the sky, the sun above them. */
+.is-tight .mp29-path{display:none}
+.is-tight .mp29-line{display:flex;flex-direction:column;min-height:0}
+.is-tight .mp29-rise{display:block;flex:1;min-height:150px}
+.is-tight .mp29-line ol{display:grid;gap:10px;padding-bottom:26px}
+.is-tight .mp29-line li{position:static;display:flex;align-items:center;gap:14px;width:auto;height:auto}
+.is-tight .mp29-line li>i,.is-tight .mp29-line li.is-next>i{position:static;flex:none;width:13px;height:13px}
+.is-tight .mp29-line li.has-sun>i{visibility:visible}
+.is-tight .mp29-line li{min-width:0}
+.is-tight .mp29-line li>span,.is-tight .mp29-line li.has-sun>span,.is-tight .mp29-line li.has-sun:nth-child(n+3)>span{position:static;transform:none;flex-direction:row;flex-wrap:wrap;gap:4px 8px;white-space:normal}
+
+/* Under the horizon: every panel that was there, in its order, in a softer dress. */
+.mp-look-29 .mp-today-hub{gap:28px;color:var(--mp29-words);font:400 1.1333rem/1.5 var(--mp29-sans);overflow-wrap:break-word}
+.mp-look-29 .mp-today-hub>section,.mp-look-29 .mp-today-hub>.mp-day-band{margin:0;padding:22px 20px 24px;border:0;border-radius:26px;background:var(--mp29-pane);color:inherit;box-shadow:none}
+.mp-look-29 .mp-today-hub :is(h2,h3){margin:0 0 8px;color:inherit;font:340 2.0267rem/1.1 var(--mp29-serif);letter-spacing:-.022em;text-wrap:balance}
+.mp-look-29 .mp-today-hub h3{font-size:1.6rem;line-height:1.14;letter-spacing:-.015em}
+.mp-look-29 .mp-today-hub>section :is(p,li,label,span,strong,summary,time,a){color:inherit}
+.mp-look-29 .mp-today-hub>section :is(p,label,li,summary,.muted,.lede,.mp-step-flag,.mp-hub-acc-flag,.mp-problem-group-lede,.mp-captions-note,time){font-size:1.1333rem;line-height:1.5}
+.mp-look-29 .mp-today-hub>section :is(.eyebrow,.mp-problem-group-title,.mp-growth-held-flag,.mp-maddy-teaser-label){color:inherit;font:700 1.0667rem/1.4 var(--mp29-sans);letter-spacing:.04em}
+.mp-look-29 .mp-today-hub :is(.mp-team-ritual-card,.mp-v02-teaser,.mp-maddy-teaser,.mp-wins-panel .mp-wins-panel,.mp-day-band .mp-wins-panel,.mp-growth-held,.mp-problem-expand,.mp-team-next,.mp-verse-collapse,.simple-panel){border:0;border-radius:20px;background:var(--mp29-well);color:inherit;box-shadow:none}
+.mp-look-29 .mp-today-hub .mp-growth-held-list li{border-radius:14px;background:none;box-shadow:inset 0 0 0 1.5px var(--mp29-line)}
+.mp-look-29 .mp-today-hub>section :is(.primary,.secondary,.text-button,.mp-problem-chip,.mp-wotd-pick,.mp-wins-before){color:var(--mp29-words);font-family:var(--mp29-sans);font-size:1.1333rem;font-weight:650;line-height:1.25}
+.mp-look-29 .mp-today-hub>section :is(.primary,.secondary){min-height:52px;padding:10px 20px;border:0;border-radius:26px}
+.mp-look-29 .mp-today-hub>section .primary{background:var(--mp29-press)}
+.mp-look-29 .mp-today-hub>section :is(.secondary,.mp-wins-before){background:none;box-shadow:inset 0 0 0 1.5px var(--mp29-line)}
+.mp-look-29 .mp-today-hub>section :is(.primary,.secondary):hover{background:var(--mp29-well)}
+.mp-look-29 .mp-today-hub>section .text-button{min-height:48px;text-decoration:underline;text-decoration-color:var(--mp29-line);text-underline-offset:5px}
+.mp-look-29 .mp-today-hub>section :is(button,summary,input,textarea,a,select):focus-visible,.mp-look-29 .mp29-main:focus-visible{outline:3px solid var(--mp29-words);outline-offset:3px}
+.mp-look-29 .mp-today-hub>section .mp-wotd-pick:focus-within{outline-color:var(--mp29-words)}
+.mp-look-29 .mp-today-hub>section .mp-wotd-pick{border-radius:26px;background:var(--mp29-press)}
+.mp-look-29 .mp-today-hub>section .mp-wotd-pick.mp-wotd-second{background:none;box-shadow:inset 0 0 0 1.5px var(--mp29-line);color:inherit}
+.mp-look-29 .mp-today-hub>section :is(input:not([type=file],[type=range],[type=checkbox],[type=radio]),textarea,select){border:0;border-radius:20px;background:var(--mp29-well);box-shadow:inset 0 0 0 1.5px var(--mp29-line);color:var(--mp29-words);font:400 1.1333rem/1.5 var(--mp29-sans)}
+.mp-look-29 .mp-today-hub>section :is(input:not([type=file],[type=range]),select){min-height:52px;padding:10px 16px}
+.mp-look-29 .mp-today-hub>section ::placeholder{color:inherit;opacity:.86}
+.mp-look-29 .mp-today-hub>section .mp-wotd-saved{background:var(--mp29-well);color:inherit}
+.mp-look-29 .mp-today-hub>section .mp-wotd-bad{background:var(--mp29-well);color:var(--mp29-wrong)}
+.mp-look-29 .mp-today-hub>section .mp-day-step,.mp-look-29 .mp-today-hub>section .mp-team-ritual-steps li{border:0;border-radius:20px;background:var(--mp29-well);opacity:1;box-shadow:none}
+.mp-look-29 .mp-today-hub>section .mp-step-num{font-size:1.1333rem;font-weight:650;letter-spacing:0}
+.mp-look-29 .mp-today-hub>section .mp-step-main{min-height:48px;opacity:1}
+.mp-look-29 .mp-today-hub>section .mp-do-next{align-self:flex-start;width:auto;padding:4px 12px;border-radius:16px;background:var(--mp29-next);color:var(--mp29-next-words);font-size:1.0667rem;font-weight:700}
+.mp-look-29 .mp-today-hub>section .mp-problem-chip{min-height:52px;padding:10px 20px;border:0;border-radius:26px;background:var(--mp29-press)}
+.mp-look-29 .mp-today-hub>section .mp-problem-chip.is-open{background:var(--mp29-words);color:var(--mp29-open)}
+.mp-look-29 .mp-individual-growth .mp-day-step{scroll-margin-top:88px}
+/* On wide screens the page itself already leaves room for the bar (support-scroll.css), so the step doesn't add its own. */
+@media (width>640px){.mp-look-29 .mp-individual-growth .mp-day-step{scroll-margin-top:0}}
+.mp-look-29 main>footer{border-color:var(--mp29-line);color:var(--mp29-words)}
+.mp-look-29 .mp-today-hub>section :is(.mp-team-verse-body,.mp-team-reading-body){padding:0;border:0;background:none}
+.mp-look-29 .mp-today-hub>section .mp-listen-player,.mp-look-29 .mp-today-hub>section .mp-listen-transport button{color:var(--mp29-words)}
+.mp-look-29 .mp-today-hub>section .mp-listen-transport button:hover{background:var(--mp29-press)}
+.mp-look-29 .mp-today-hub>section .mp-listen-times,.mp-look-29 .mp-today-hub>section .mp-listen-times span{color:inherit;font-size:1.0667rem}
+.mp-look-29 .mp-today-hub>section .mp-listen-rail{background:var(--mp29-line)}
+.mp-look-29 .mp-today-hub>section .mp-listen-fill{background:var(--mp29-words)}
+.mp-look-29 .mp-today-hub>section .mp-team-breath-count{font-size:4rem}
+.mp-look-29 .mp-today-hub>section .mp-team-breath-clock{font-size:1.6rem}
+.mp-look-29 .mp-today-hub>section .mp-team-breath-cue{font-size:1.25rem}
+/* The words are larger than they were, so nothing may hold a line together on a small phone or with large letters. */
+.mp-look-29 .mp-today-hub>section :not(svg,svg *,video){min-width:0;max-width:100%}
+.mp-look-29 .mp-today-hub>section :is(p,li,label,span,strong,button,summary,h2,h3){overflow-wrap:anywhere}
+.mp-look-29 .mp-today-hub>section :is(.mp-growth-held-list li,.button-row,.mp-step-main,.mp-problem-chips){flex-wrap:wrap}
+.mp-look-29 .mp-today-hub>section .mp-growth-held-flag{white-space:normal}
+.mp-look-29 .mp-today-hub>section .mp-listen-player{flex:1 1 100%}
+@media (max-width:340px){.mp-look-29 .mp-today-hub>section,.mp-look-29 .mp-today-hub>.mp-day-band{padding-inline:14px}}

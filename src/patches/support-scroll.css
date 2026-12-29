@@ -1,0 +1,29 @@
+/* Wide screens only. Keep the existing phone, open dialog and sheet layouts. */
+@media (width > 640px) {
+  html:not(:has(dialog[open], .modal-backdrop)) {
+    /* The existing --mp-bar tracks 66px on tablets and 80px on desktop.
+       Leave room for the three-pixel focus ring and its four-pixel offset. */
+    scroll-padding-top: calc(var(--mp-bar) + 8px);
+  }
+
+  :where(html:not(:has(dialog[open], .modal-backdrop))) .topbar {
+    position: sticky;
+    top: 0;
+    background: #faf9f5;
+  }
+
+  /* Let the breadcrumb wrap before the support control. */
+  :where(html:not(:has(dialog[open], .modal-backdrop))) .topbar .breadcrumb {
+    min-width: 0;
+    line-height: 1.2;
+    max-height: round(down, calc(var(--mp-bar) - 4px), 1lh);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  :where(html:not(:has(dialog[open], .modal-backdrop))) .topbar .top-help {
+    flex: none;
+    white-space: nowrap;
+    min-height: 44px;
+  }
+}

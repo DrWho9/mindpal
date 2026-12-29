@@ -222,10 +222,14 @@ describe("Need support? while anything is open", { skip: !(chromium && existsSyn
     assert.equal(await page.evaluate(() => decodeURIComponent(location.hash)), "#Get support");
   });
 
-  it("with nothing open, the bar scrolls away on a wide screen as it does today", async () => {
+  it("with nothing open, the bar stays in sight on a wide screen when the page is scrolled", async () => {
     await open();
     await page.evaluate(() => scrollTo(0, 700));
     await settled();
-    assert.ok(await help().evaluate((el) => el.getBoundingClientRect().bottom < 0));
+    assert.ok(await page.evaluate(() => scrollY > 0));
+    assert.ok(await help().evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return box.top >= 0 && box.bottom <= innerHeight && el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    }));
   });
 });

@@ -19,6 +19,7 @@ import {
 import { mergeTtsAudioCatalog } from "../src/tts/audio.js";
 import { THEME_LABEL_TO_TAGS } from "../src/problems/theme-map.js";
 import { brainRuntime, brainStyles, patchBrainRoutes } from "../src/brain/build-extension.mjs";
+import { addTodayLook, addTodayLookFonts, addTodayLookStyles } from "../src/today-look/build-step.mjs";
 
 const root = dirname(fileURLToPath(new URL(".", import.meta.url)));
 const vendorDir = join(root, "vendor", "daystart-8f78bb0");
@@ -1455,7 +1456,8 @@ function patchHelpPage(source) {
 
 function patchCss(source) {
   const helpPage = readFileSync(join(root, "src/patches/help-page.css"), "utf8").trim();
-  const extra = readFileSync(join(root, "src/patches/styles.css"), "utf8").trim() + "\n" + helpPage + "\n" + brainStyles(root);
+  const supportScroll = readFileSync(join(root, "src/patches/support-scroll.css"), "utf8").trim();
+  const extra = readFileSync(join(root, "src/patches/styles.css"), "utf8").trim() + "\n" + helpPage + "\n" + brainStyles(root) + "\n" + supportScroll;
   const block = `/*mp-styles-start*/${extra}/*mp-styles-end*/`;
   if (source.includes("/*mp-styles-start*/")) {
     return replaceMarkedOrOnce(
@@ -1517,7 +1519,7 @@ function updateServiceWorker(jsFile, cssFile, html, js, css) {
     if (!sw.includes(needle)) throw new Error("service worker precache missing");
     sw = sw.replace(needle, `${needle}{url:"${rel}",revision:"${revision}"},`);
   }
-  writeFileSync(path, sw);
+  writeFileSync(path, addTodayLookFonts(sw));
 }
 
 function clearOldHashedAssets(keep) {
@@ -1538,8 +1540,8 @@ execFileSync("node", ["--test",
 
 snapshotBaseline();
 mkdirSync(assetsDir, { recursive: true });
-const js = patchHelpPage(patchJs(readFileSync(join(vendorDir, "index-BiA2yEms.js"), "utf8")));
-const css = patchCss(readFileSync(join(vendorDir, "index-CLdVgkKd.css"), "utf8"));
+const js = addTodayLook(patchHelpPage(patchJs(readFileSync(join(vendorDir, "index-BiA2yEms.js"), "utf8"))));
+const css = addTodayLookStyles(patchCss(readFileSync(join(vendorDir, "index-CLdVgkKd.css"), "utf8")));
 const jsFile = `index-${shortHash(js)}.js`;
 const cssFile = `index-${shortHash(css)}.css`;
 writeFileSync(join(assetsDir, jsFile), js);
