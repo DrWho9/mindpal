@@ -3,6 +3,25 @@
   "phase": 1,
   "kind": "neural_prerendered",
   "base": "/mindpal/audio/phase1/",
-  "note": "Drop Phase-1 Neural mp3/ogg files under /mindpal/audio/phase1/{readingId}.mp3 and list them here. Listen plays these first; speechSynthesis is the fallback.",
-  "entries": []
+  "note": "Drop Phase-1 Neural mp3/ogg files under /mindpal/audio/phase1/{readingId}.mp3 and list them here. Listen plays these first; speechSynthesis is the fallback. reads is spokenMark() of the words the file reads: a file never plays over other words.",
+  "entries": [
+    { "id": "votd-2026-09-18", "url": "/mindpal/audio/phase1/votd-2026-09-18.mp3", "reads": "71a84d5e" },
+    { "id": "votd-2026-09-18--no-prayer", "url": "/mindpal/audio/phase1/votd-2026-09-18--no-prayer.mp3", "reads": "b98774fa" },
+    { "id": "votd-2026-09-18--verse", "url": "/mindpal/audio/phase1/votd-2026-09-18--verse.mp3", "reads": "a7bb7028" },
+    { "id": "votd-christian-philippians-4-6-7", "url": "/mindpal/audio/phase1/votd-christian-philippians-4-6-7.mp3", "reads": "adb2446c" },
+    { "id": "votd-christian-philippians-4-6-7--no-prayer", "url": "/mindpal/audio/phase1/votd-christian-philippians-4-6-7--no-prayer.mp3", "reads": "e36283d0" },
+    { "id": "votd-christian-philippians-4-6-7--verse", "url": "/mindpal/audio/phase1/votd-christian-philippians-4-6-7--verse.mp3", "reads": "6ed38a91" },
+    { "id": "votd-christian-psalm-46-1", "url": "/mindpal/audio/phase1/votd-christian-psalm-46-1.mp3", "reads": "20acd000" },
+    { "id": "votd-christian-psalm-46-1--no-prayer", "url": "/mindpal/audio/phase1/votd-christian-psalm-46-1--no-prayer.mp3", "reads": "de5b244c" },
+    { "id": "votd-christian-psalm-46-1--verse", "url": "/mindpal/audio/phase1/votd-christian-psalm-46-1--verse.mp3", "reads": "ec612c1f" },
+    { "id": "votd-christian-matthew-11-28", "url": "/mindpal/audio/phase1/votd-christian-matthew-11-28.mp3", "reads": "a0f848c9" },
+    { "id": "votd-christian-matthew-11-28--no-prayer", "url": "/mindpal/audio/phase1/votd-christian-matthew-11-28--no-prayer.mp3", "reads": "eaa6c9d9" },
+    { "id": "votd-christian-matthew-11-28--verse", "url": "/mindpal/audio/phase1/votd-christian-matthew-11-28--verse.mp3", "reads": "68dbf4ff" },
+    { "id": "votd-christian-isaiah-41-10", "url": "/mindpal/audio/phase1/votd-christian-isaiah-41-10.mp3", "reads": "a53e1bc9" },
+    { "id": "votd-christian-isaiah-41-10--no-prayer", "url": "/mindpal/audio/phase1/votd-christian-isaiah-41-10--no-prayer.mp3", "reads": "6aea0cd9" },
+    { "id": "votd-christian-isaiah-41-10--verse", "url": "/mindpal/audio/phase1/votd-christian-isaiah-41-10--verse.mp3", "reads": "37672625" },
+    { "id": "votd-christian-proverbs-3-5-6", "url": "/mindpal/audio/phase1/votd-christian-proverbs-3-5-6.mp3", "reads": "91edf1b7" },
+    { "id": "votd-christian-proverbs-3-5-6--no-prayer", "url": "/mindpal/audio/phase1/votd-christian-proverbs-3-5-6--no-prayer.mp3", "reads": "50dddc4f" },
+    { "id": "votd-christian-proverbs-3-5-6--verse", "url": "/mindpal/audio/phase1/votd-christian-proverbs-3-5-6--verse.mp3", "reads": "efb4db66" }
+  ]
 }
