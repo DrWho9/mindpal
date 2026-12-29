@@ -2,6 +2,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { solitaireStyles } from "../src/cards/build-step.mjs";
+import { SOLITAIRE_ON } from "../src/cards/switch.js";
 
 const root = dirname(fileURLToPath(new URL(".", import.meta.url)));
 const html = readFileSync(join(root, "index.html"), "utf8");
@@ -14,7 +16,12 @@ execFileSync("node", ["--check", jsPath], { cwd: root });
 const js = readFileSync(jsPath, "utf8");
 const policy = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/i)?.[1].replaceAll("&#39;", "'");
 const connections = policy?.split(";").map(rule => rule.trim()).filter(rule => /^connect-src\b/i.test(rule));
+const styles = readFileSync(join(root, "assets", cssName), "utf8");
+/** How often something stands in the built app. A part that is on has to be there once, one that is off not at all. */
+const times = (text, what) => text.split(what).length - 1;
 const checks = [
+  ...["var mpCards=", '"route.solitaire":`Solitaire`,', "Solitaire:`route.solitaire`,", "t===`Solitaire`&&(0,A.jsx)(mpCardsPage", "(0,A.jsx)(mpCardsCard,{})"].map((what) => [times(js, what) === Number(SOLITAIRE_ON), `solitaire is ${SOLITAIRE_ON ? "in the app once" : "not in the app"}: ${what}`]),
+  [times(styles, solitaireStyles({ on: true }).trim()) === Number(SOLITAIRE_ON), "solitaire's styles go with its switch"],
   [html.includes('src="/mindpal/assets/'), "index.html keeps /mindpal/ JS path"],
   [html.includes('href="/mindpal/assets/'), "index.html keeps /mindpal/ CSS path"],
   [jsName !== "index-3cb5ea74.js" && !html.includes("index-3cb5ea74.js") && !sw.includes("index-3cb5ea74.js"), "index.html/sw do not still load the pre-chat index-3cb5ea74.js hash"],

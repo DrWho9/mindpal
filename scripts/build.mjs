@@ -20,6 +20,7 @@ import { mergeTtsAudioCatalog } from "../src/tts/audio.js";
 import { THEME_LABEL_TO_TAGS } from "../src/problems/theme-map.js";
 import { brainRuntime, brainStyles, patchBrainRoutes } from "../src/brain/build-extension.mjs";
 import { addTodayLook, addTodayLookFonts, addTodayLookStyles } from "../src/today-look/build-step.mjs";
+import { addSolitaire, solitaireStyles } from "../src/cards/build-step.mjs";
 
 const root = dirname(fileURLToPath(new URL(".", import.meta.url)));
 const vendorDir = join(root, "vendor", "daystart-8f78bb0");
@@ -514,6 +515,7 @@ function patchJs(source) {
   next = patchFeelingsVideos(next, feelingsUi);
   next = patchOwnerUx(next);
   next = patchBrainRoutes(next);
+  next = addSolitaire(next);
 
   if (!next.includes("mindpal-dstss-themes-paraphrase-v1")) {
     throw new Error("Pack A id missing from bundle");
@@ -1469,7 +1471,7 @@ function patchCss(source) {
       "css",
     );
   }
-  return `${source}\n${block}\n`;
+  return `${source}\n${block}\n` + solitaireStyles();
 }
 
 function updateIndexHtml(jsFile, cssFile) {
