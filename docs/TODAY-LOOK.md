@@ -1,6 +1,6 @@
 # The new look of Today, piece 1
 
-OFF. `src/today-look/switch.js` holds the one switch. While it is off, the build gives the same script, styles, page and offline list as without it, byte for byte.
+ON since 29 December 2026. `src/today-look/switch.js` holds the one switch. If it is turned off, the build gives the same script, styles, page and offline list as without it, byte for byte.
 
 | | |
 |---|---|

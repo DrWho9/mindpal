@@ -1447,7 +1447,8 @@ function patchHelpPage(source) {
 
 function patchCss(source) {
   const helpPage = readFileSync(join(root, "src/patches/help-page.css"), "utf8").trim();
-  const extra = readFileSync(join(root, "src/patches/styles.css"), "utf8").trim() + "\n" + helpPage + "\n" + brainStyles(root);
+  const supportScroll = readFileSync(join(root, "src/patches/support-scroll.css"), "utf8").trim();
+  const extra = readFileSync(join(root, "src/patches/styles.css"), "utf8").trim() + "\n" + helpPage + "\n" + brainStyles(root) + "\n" + supportScroll;
   const block = `/*mp-styles-start*/${extra}/*mp-styles-end*/`;
   if (source.includes("/*mp-styles-start*/")) {
     return replaceMarkedOrOnce(

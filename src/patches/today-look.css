@@ -93,6 +93,8 @@
 .mp-look-29 .mp-today-hub>section .mp-problem-chip{min-height:52px;padding:10px 20px;border:0;border-radius:26px;background:var(--mp29-press)}
 .mp-look-29 .mp-today-hub>section .mp-problem-chip.is-open{background:var(--mp29-words);color:var(--mp29-open)}
 .mp-look-29 .mp-individual-growth .mp-day-step{scroll-margin-top:88px}
+/* On wide screens the page itself already leaves room for the bar (support-scroll.css), so the step doesn't add its own. */
+@media (width>640px){.mp-look-29 .mp-individual-growth .mp-day-step{scroll-margin-top:0}}
 .mp-look-29 main>footer{border-color:var(--mp29-line);color:var(--mp29-words)}
 .mp-look-29 .mp-today-hub>section :is(.mp-team-verse-body,.mp-team-reading-body){padding:0;border:0;background:none}
 .mp-look-29 .mp-today-hub>section .mp-listen-player,.mp-look-29 .mp-today-hub>section .mp-listen-transport button{color:var(--mp29-words)}
