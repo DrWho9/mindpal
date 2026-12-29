@@ -1224,9 +1224,9 @@ summary:focus-visible,details:focus-visible{
    Keep the whole support screen on its original layout.
    The bar stays within the space the original bar takes, at every size of letters: one row, never higher, never wider.
    So the original room under each page is enough for it, and it covers nothing that the original didn't.
-   Its height is 6 under it + 2 of edge + 52 of tab = 60, the original's 61. The original's letters are 9px, these are 10 to 12.
+   Its height is 6 under it + 2 of edge + 52 of tab = 60, the original's 61. The original's letters are 9px, these are 9.7 to 12.
    When a phone makes its letters larger the bar grows wider with them, almost to the edges of the screen, so every name
-   stays whole at half as big again from 320 wide, and at twice as big from 390 wide.
+   stays whole at half as big again from 320 wide, and at twice as big from 360 wide.
    Beyond that a name that no longer fits is shortened on screen; its tab stays whole. */
 @media (max-width: 900px) and (min-height: 500px) {
   .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)) + .bottom-tabs {
@@ -1255,7 +1255,7 @@ summary:focus-visible,details:focus-visible{
     padding: 2px 0;
     border-radius: 26px;
     justify-content: center;
-    font: 600 clamp(10px, 2.69vw, 12px)/normal "MP Figtree", system-ui, sans-serif;
+    font: 600 clamp(9.7px, 2.69vw, 12px)/normal "MP Figtree", system-ui, sans-serif;
     color: var(--bar-ink);
     text-align: center;
   }

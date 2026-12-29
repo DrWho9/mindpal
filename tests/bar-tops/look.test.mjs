@@ -229,7 +229,7 @@ test("with the phone's own larger letters the bar stays one row and the last but
         await toggle(true);
         const now = await view();
         const cut = await page.locator(".bottom-tab > span").evaluateAll(names => names.filter(name => name.scrollWidth > name.clientWidth + 1).map(name => name.textContent));
-        if ((letters <= 150 || width >= 390) && cut.length) wrong.push([route, width, height, letters, "cut", cut]);
+        if ((letters <= 150 || width >= 360) && cut.length) wrong.push([route, width, height, letters, "cut", cut]);
         if (now.rows !== 1 || now.top < original.top - .5 || (original.last && !now.last)) wrong.push([route, width, height, letters, now, original]);
       }
     }

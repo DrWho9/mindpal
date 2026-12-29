@@ -80,16 +80,16 @@ test("the bar is one row and never higher than the original, also when the phone
   }
 });
 
-test("every name on the bar is whole with letters half as big again from 320 wide, and twice as big from 390 wide", () => {
+test("every name on the bar is whole with letters half as big again from 320 wide, and twice as big from 360 wide", () => {
   const bar = phoneRule("+ .bottom-tabs"), tab = phoneRule("> .bottom-tab");
   const [, least, part, most] = tab.match(/clamp\(([\d.]+)px, ([\d.]+)vw, ([\d.]+)px\)/).map(Number);
   assert.ok(least > 9, "larger than the original's letters on a phone");
   // Today, Explore, Journal, Focus and Companion in this font, one of them open, measured from the font file, in letter sizes.
-  const names = 17.7, edges = 2 * px(bar, /border: ([\d.]+)px/) + 4 * px(bar, /gap: ([\d.]+)px/) + 2 * px(bar, /padding: 0 ([\d.]+)px/);
+  const names = 17.67, edges = 2 * px(bar, /border: ([\d.]+)px/) + 4 * px(bar, /gap: ([\d.]+)px/) + 2 * px(bar, /padding: 0 ([\d.]+)px/);
   assert.match(bar, /\n    width: fit-content;/, "it grows with its names");
   for (const width of [320, 340, 351, 360, 375, 384, 390, 393, 402, 412, 430, 440, 480, 600]) {
     const letters = Math.min(Math.max(least, part * width / 100), most), room = width - px(bar, /max-width: calc\(100% - ([\d.]+)px\)/) - edges;
-    const wide = names * letters * (width < 390 ? 1.5 : 2);
+    const wide = names * letters * (width < 360 ? 1.5 : 2);
     assert.ok(wide <= room, `${width} wide: ${wide}px of names in ${room}px`);
   }
 });
