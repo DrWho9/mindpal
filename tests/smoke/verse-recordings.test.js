@@ -55,7 +55,7 @@ describe("recorded verses in the built app", { skip: !browserEnabled }, () => {
     await host?.close();
   });
 
-  async function openPage(route, { traditionId = "christianity", tradition = "Christianity", prayer = true, missing = false } = {}) {
+  async function openPage(route, { traditionId = "christianity", tradition = "Christianity", prayer = true, missing = false, wait = 0 } = {}) {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
       serviceWorkers: "block",
@@ -64,8 +64,9 @@ describe("recorded verses in the built app", { skip: !browserEnabled }, () => {
     const page = await context.newPage();
     page.setDefaultTimeout(20000);
     const asked = [];
-    await page.route("**/audio/phase1/**", (hit) => {
+    await page.route("**/audio/phase1/**", async (hit) => {
       asked.push(hit.request().url().split("/").pop());
+      if (wait) await new Promise((done) => setTimeout(done, wait));
       return missing
         ? hit.fulfill({ status: 404, body: "not found" })
         : hit.fulfill({ status: 200, contentType: "audio/mpeg", body: silence() });
@@ -127,6 +128,57 @@ describe("recorded verses in the built app", { skip: !browserEnabled }, () => {
     await app.play(".mp-team-verse");
     assert.equal(app.asked.length > 0 && app.asked.every((name) => /^votd-.*--verse\.mp3$/.test(name)), true, app.asked.join());
     assert.equal(await app.said(), 0);
+    await app.close();
+  });
+
+  const player = `${VERSE} [data-listen-player="Verse"]`;
+
+  it("on a slow line, a pause or leaving before the file has come stays silent", async () => {
+    for (const missing of [false, true]) for (const wait of [150, 400, 1500]) {
+      const paused = await openPage("Readings", { wait, missing });
+      const press = paused.page.locator(`${player} .mp-listen-play`).first();
+      await press.click();
+      await paused.page.waitForTimeout(60);
+      await press.click();
+      await paused.page.waitForTimeout(wait + 700);
+      assert.equal(await paused.said(), 0, `paused, ${wait} ms, missing: ${missing}`);
+      assert.equal(await press.getAttribute("aria-label"), "Play");
+      await paused.close();
+
+      const left = await openPage("Readings", { wait, missing });
+      await left.page.locator(`${player} .mp-listen-play`).first().click();
+      await left.page.waitForTimeout(60);
+      await left.page.evaluate(() => { location.hash = "Today"; });
+      await left.page.waitForTimeout(wait + 700);
+      assert.equal(await left.page.locator(VERSE).count(), 0, "the page was really left");
+      assert.equal(await left.said(), 0, `left, ${wait} ms, missing: ${missing}`);
+      await left.close();
+    }
+  });
+
+  it("on a slow line, a file that's missing still gets today's voice, once: waited for, started again, or after the bar was moved", async () => {
+    for (const how of ["waited for", "started again", "bar moved"]) {
+      const app = await openPage("Readings", { wait: 500, missing: true });
+      const press = app.page.locator(`${player} .mp-listen-play`).first();
+      await press.scrollIntoViewIfNeeded();
+      const bar = await app.page.locator(`${player} .mp-listen-track`).first().boundingBox();
+      await press.click();
+      await app.page.waitForTimeout(60);
+      if (how === "started again") for (let n = 0; n < 2; n += 1) { await press.click(); await app.page.waitForTimeout(60); }
+      if (how === "bar moved") await app.page.mouse.click(bar.x + bar.width / 3, bar.y + bar.height / 2);
+      await app.page.waitForTimeout(1500);
+      assert.equal(await app.said(), 1, how);
+      await app.close();
+    }
+  });
+
+  it("on a slow line, started, paused and started again, the recording plays and the phone's voice doesn't", async () => {
+    const app = await openPage("Readings", { wait: 400 });
+    const press = app.page.locator(`${player} .mp-listen-play`).first();
+    for (let n = 0; n < 3; n += 1) { await press.click(); await app.page.waitForTimeout(60); }
+    await app.page.waitForTimeout(1200);
+    assert.equal(await app.said(), 0);
+    assert.equal(await press.getAttribute("aria-label"), "Pause");
     await app.close();
   });
 
