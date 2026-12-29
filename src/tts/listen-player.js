@@ -497,9 +497,11 @@ export function createListenController(input, deps = {}) {
     const Ctor = deps.Audio || (typeof Audio !== "undefined" ? Audio : null);
     if (Ctor) {
       try {
-        const audio = new Ctor(url);
+        const audio = new Ctor();
         if (audio) {
-          audio.preload = "auto";
+          // Nothing is fetched until it is tapped, so the order matters: no loading first, then the address.
+          audio.preload = "none";
+          audio.src = url;
           return createAudioListenController(audio, deps);
         }
       } catch {

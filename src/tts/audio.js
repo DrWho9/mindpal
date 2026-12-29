@@ -19,7 +19,9 @@ export function mergeTtsAudioCatalog(catalog, discovered = []) {
     if (!row || !row.id || !isSafeAudioUrl(row.url)) continue;
     if (seen.has(row.id)) continue;
     seen.add(row.id);
-    entries.push({ id: String(row.id), url: String(row.url) });
+    const entry = { id: String(row.id), url: String(row.url) };
+    if (row.reads) entry.reads = String(row.reads);
+    entries.push(entry);
   }
   return {
     version: 1,
@@ -30,11 +32,31 @@ export function mergeTtsAudioCatalog(catalog, discovered = []) {
   };
 }
 
-/** Phase-1 Neural / pre-rendered DayStart files only — catalog ids, never guessed 404s. */
-export function prerenderedAudioUrl(catalog, id) {
+/** Short mark of the words a recording reads. Spacing doesn't count; every other character does. */
+export function spokenMark(text) {
+  let mark = 0x811c9dc5;
+  for (const char of String(text || "").replace(/\s+/g, " ").trim()) {
+    mark = Math.imul(mark ^ char.codePointAt(0), 0x01000193) >>> 0;
+  }
+  return mark.toString(16).padStart(8, "0");
+}
+
+/** A recorded verse has three cuts: "full", "no-prayer" and "verse". Ask for the one the page shows. */
+export function verseListenId(entry, cut) {
+  if (!entry?.id) return "";
+  return cut === "full" ? entry.id : `${entry.id}--${cut}`;
+}
+
+/**
+ * Phase-1 Neural / pre-rendered DayStart files only — catalog ids, never guessed 404s.
+ * A row that says what it reads plays only over those words.
+ */
+export function prerenderedAudioUrl(catalog, id, text) {
   if (!id || !catalog) return null;
   const hit = (catalog.entries || []).find((row) => row && row.id === id);
-  return hit && isSafeAudioUrl(hit.url) ? hit.url : null;
+  if (!hit || !isSafeAudioUrl(hit.url)) return null;
+  if (hit.reads && hit.reads !== spokenMark(text)) return null;
+  return hit.url;
 }
 
 export async function playAudioUrl(url, deps = {}) {
