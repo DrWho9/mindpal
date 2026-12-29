@@ -1,0 +1,87 @@
+/* Use the two local families supplied by Today when available. No new font requests.
+   Limit headings to the page itself, outside sign-in, Today, the reader and dialogs.
+   Written out in full, without rules inside rules, so that older phones read all of it.
+   MindPal's pages have no dark version, so the bar has none either.
+   All of it is for screens at least 500px high. On a shorter one, such as a phone on its side or with the keyboard open,
+   every bit of height is for the page and its help box, so the bar and the titles stay as they were there. */
+@media (min-height: 500px) {
+  .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)) > h1,
+  .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)) > section:not([class]) > .eyebrow + h1,
+  .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)) .mp-brain-brand > div > h1,
+  .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)) > :is(.mp-lane, .feelings-space, .health-space, .mp-reflect-chat, .mp-companion-page, .youth-lab) > h1 {
+    font-family: "MP Newsreader", Georgia, serif;
+    font-size: clamp(2rem, 1rem + 8vw, 4.25rem);
+    font-weight: 340;
+    line-height: 1.05;
+    letter-spacing: -.035em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    padding-top: .15em;
+  }
+}
+
+/* Preserve the app's breakpoint, the desktop sidebar and the original tab controls.
+   Keep the whole support screen on its original layout.
+   The bar's top edge is 60px from the bottom of the screen (6 + 3 + 48 + 3), the original one's 61px,
+   so it never covers more of a page than the original did. */
+@media (max-width: 900px) and (min-height: 500px) {
+  .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)):has(+ .bottom-tabs) {
+    padding-bottom: calc(max(116px, 7rem) + env(safe-area-inset-bottom, 0px));
+  }
+  .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)) + .bottom-tabs {
+    --bar-ink: #112e46;
+    --bar-glass: #fffffff5;
+    --bar-on: #0b3851;
+    --bar-pill: #d8e8ee;
+    width: min(440px, 100% - 28px);
+    margin-inline: auto;
+    flex-wrap: wrap;
+    bottom: max(6px, env(safe-area-inset-bottom, 0px));
+    padding: 3px 6px;
+    border: 0;
+    border-radius: 30px;
+    background: var(--bar-glass);
+    box-shadow: 0 18px 40px -16px #0008, inset 0 0 0 1px #7992a34d;
+    -webkit-backdrop-filter: blur(22px) saturate(1.6);
+    backdrop-filter: blur(22px) saturate(1.6);
+  }
+  .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)) + .bottom-tabs > .bottom-tab {
+    flex: 1 0 auto;
+    min-width: 44px;
+    min-height: 48px;
+    gap: 1px;
+    padding: 2px;
+    border-radius: 26px;
+    font: 600 clamp(.75rem, 3.82vw, 1rem)/1.12 "MP Figtree", system-ui, sans-serif;
+    color: var(--bar-ink);
+    text-align: center;
+  }
+  .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)) + .bottom-tabs > .bottom-tab > svg { flex: none; width: 22px; height: 22px; stroke-width: 1.7; }
+  .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)) + .bottom-tabs > .bottom-tab > span { white-space: nowrap; }
+  .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)) + .bottom-tabs > .bottom-tab[aria-current="page"] {
+    background: var(--bar-pill);
+    color: var(--bar-on);
+    font-weight: 750;
+  }
+  .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)) + .bottom-tabs > .bottom-tab[aria-current="page"] > svg { stroke-width: 2.1; }
+  .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)) + .bottom-tabs > .bottom-tab:focus-visible { outline: 3px solid var(--bar-on); outline-offset: 1px; }
+  .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)) + .bottom-tabs .bottom-tab-badge {
+    position: static;
+    padding: 0 3px;
+    color: #763810;
+    font-size: .75em;
+  }
+}
+/* Existing sidebar width at the tablet breakpoint. */
+@media (min-width: 640.02px) and (max-width: 900px) and (min-height: 500px) {
+  .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)) + .bottom-tabs { left: 190px; width: min(440px, 100% - 218px); }
+}
+@media (max-width: 350px) and (min-height: 500px) {
+  .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)) + .bottom-tabs { width: calc(100% - 8px); padding-inline: 3px; gap: 1px; }
+  .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)) + .bottom-tabs > .bottom-tab { padding-inline: 0; }
+}
+/* A phone on its side: the original bar, only begun beside the sidebar, which lay over its first tab. */
+@media (min-width: 640.02px) and (max-width: 900px) and (max-height: 499.98px) {
+  .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)) + .bottom-tabs { left: 190px; }
+  .app:not(.mp-signin-shell) > .workspace > main:not(:has(.mp-help-first)) + .bottom-tabs > .bottom-tab > span { white-space: nowrap; }
+}
