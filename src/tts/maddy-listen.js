@@ -67,8 +67,8 @@ export function companionLinkedClip(input) {
 }
 
 export function resolveListenAudioUrl(input, catalog, pref = effectiveListenPref()) {
-  const { id } = unwrapListenInput(input);
-  const prerendered = prerenderedAudioUrl(catalog, id);
+  const { id, text } = unwrapListenInput(input);
+  const prerendered = prerenderedAudioUrl(catalog, id, text);
   if (prerendered) return prerendered;
   if (!isMaddyVoicePref(pref)) return null;
   return companionLinkedClip(input)?.url || null;

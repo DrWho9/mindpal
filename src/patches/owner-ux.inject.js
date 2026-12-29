@@ -365,7 +365,7 @@ function mpMorningVerse(){
       a.prayer.note?(0,A.jsx)(`p`,{children:a.prayer.note}):null
     ]}):null,
     (0,A.jsxs)(`div`,{className:`button-row`,children:[
-      (0,A.jsx)(mpListenPlayer,{text:d,label:`Verse`}),
+      (0,A.jsx)(mpListenPlayer,{id:mpReadings.verseListenId(n,a?.prayer?.text?`full`:`no-prayer`),text:d,label:`Verse`}),
       (0,A.jsx)(`button`,{className:`secondary`,type:`button`,onClick:async()=>{let e=await ft(d+`
 
 — MindPal faith reading`);s(e===`copied`?`Copied.`:`Could not copy.`),setTimeout(()=>s(``),2e3)},children:`Copy`}),
@@ -1086,7 +1086,7 @@ function mpIndividualGrowthCard({onOpenJournal:T,onOpenReadings:R}){
       ]})
     ]}):(0,A.jsx)(`p`,{children:`Today’s verse is not loaded yet.`}),
     (0,A.jsxs)(`div`,{className:`button-row`,children:[
-      N?(0,A.jsx)(mpListenPlayer,{id:N.id||`growth-verse`,text:J,label:`Verse`}):null,
+      N?(0,A.jsx)(mpListenPlayer,{id:mpReadings.verseListenId(N,`verse`)||`growth-verse`,text:J,label:`Verse`}):null,
       Q===`todo`?(0,A.jsx)(`button`,{className:`primary`,type:`button`,onClick:()=>E(`verse`,`done`),children:`I’m done`}):null,
       Q===`todo`?(0,A.jsx)(`button`,{className:`text-button`,type:`button`,onClick:()=>E(`verse`,`skipped`),children:`Skip the verse`}):null,
       Q!==`todo`?(0,A.jsx)(`button`,{className:`text-button`,type:`button`,onClick:()=>E(`verse`,`todo`),children:`Undo verse`}):null
@@ -1288,7 +1288,7 @@ function mpTeamRitualPage({onToday:e,onReadings:t}){
       ]})
     ]}):(0,A.jsx)(`p`,{children:`Today’s verse is not loaded yet.`}),
     (0,A.jsxs)(`div`,{className:`button-row`,children:[
-      N?(0,A.jsx)(mpListenPlayer,{id:N.id||`ritual-verse`,text:J,label:`Verse`}):null,
+      N?(0,A.jsx)(mpListenPlayer,{id:mpReadings.verseListenId(N,`verse`)||`ritual-verse`,text:J,label:`Verse`}):null,
       Q===`todo`?(0,A.jsx)(`button`,{className:`primary`,type:`button`,onClick:()=>E(`verse`,`done`),children:`I’m done`}):null,
       Q===`todo`?(0,A.jsx)(`button`,{className:`text-button`,type:`button`,onClick:()=>E(`verse`,`skipped`),children:`Skip the verse`}):null,
       Q!==`todo`?(0,A.jsx)(`button`,{className:`text-button`,type:`button`,onClick:()=>E(`verse`,`todo`),children:`Undo verse`}):null

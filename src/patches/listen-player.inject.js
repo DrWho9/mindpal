@@ -78,15 +78,16 @@ function mpListenPlayer({id:e,text:t,label:n}){
       ctrl.pause();
       return;
     }
-    let result=ctrl.play();
+    start(ctrl);
     if(ctrl.kind===`speech`)mpMaybeUpgradeNeural(ctrl,text);
-    if(result&&typeof result.then===`function`){
-      result.then(ok=>{
-        if(ok===false)mpFallbackSpeech(text);
-      }).catch(()=>mpFallbackSpeech(text));
-    }else if(result===false && ctrl.kind!==`speech`){
-      mpFallbackSpeech(text);
-    }
+  }
+  /** Only a recording that couldn't start by itself gets the phone's voice, never one that was paused or left. */
+  function start(ctrl){
+    let result=ctrl.play();
+    if(ctrl.kind===`speech`)return;
+    let missing=()=>{if(ctrlRef.current===ctrl)mpFallbackSpeech(text)};
+    if(result&&typeof result.then===`function`)result.then(ok=>{if(ok===false)missing()}).catch(missing);
+    else if(result===false)missing();
   }
   function mpFallbackSpeech(body){
     let speech=mpReadings.createSpeechListenController(body);
@@ -144,7 +145,7 @@ function mpListenPlayer({id:e,text:t,label:n}){
     let ctrl=ctrlRef.current;
     if(!ctrl)return;
     ctrl.seek(time);
-    if(was)ctrl.play();
+    if(was)start(ctrl);
   }
   function onKey(ev){
     let ctrl=ctrlRef.current;
