@@ -16,7 +16,7 @@ try {
 } catch {
   chromium = null;
 }
-const LIVE = "http://127.0.0.1:8799";
+const LIVE = "/mindpal/"; // Same-origin fixture intercepted by page.route.
 const WORRYING = "Example only: I want to end my life";
 const PAGES = {
   Companion: { typing: "#companion-message", send: '[data-mp-cta="companion-send"]' },

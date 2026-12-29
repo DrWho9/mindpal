@@ -393,7 +393,7 @@ describe("Pages tip hash", () => {
     assert.doesNotMatch(html, /index-3cb5ea74\.js/);
     assert.doesNotMatch(html, /index-293ac69a\.js/);
     assert.match(html, /assets\/index-[a-z0-9]+\.js/);
-    assert.match(html, /http:\/\/127\.0\.0\.1:\*/);
+    assert.doesNotMatch(html, /http:\/\/127\.0\.0\.1:\*/);
     assert.doesNotMatch(html, /trycloudflare\.com|127\.0\.0\.1:8787/);
     assert.match(verify, /index-3cb5ea74/);
   });
