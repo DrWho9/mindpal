@@ -54,12 +54,43 @@ test("a short screen, a phone on its side or with the keyboard open, keeps the o
   assert.match(read("src/patches/reflect-chat.inject.js"), /\bd<500\b/);
 });
 
-test("the bar's top edge is no higher than the original's", () => {
+/** One rule of the bar on phones, by the end of its selector. */
+function phoneRule(end) {
   const phone = blocks().find(([screens]) => screens === "(max-width: 900px) and (min-height: 500px)")[1];
-  const rule = end => phone.match(new RegExp(end.replace(/[.>]/g, "\\$&") + " \\{([^}]*)\\}"))[1];
-  const bar = rule("+ .bottom-tabs".replace("+", "\\+")), tab = rule("> .bottom-tab"), icon = rule("> .bottom-tab > svg");
-  const px = (text, at) => parseFloat(text.match(at)[1]);
-  const words = 16 * 1.12, inside = px(icon, /height: ([\d.]+)px/) + px(tab, /gap: ([\d.]+)px/) + words + 2 * px(tab, /padding: ([\d.]+)px/);
-  const top = px(bar, /bottom: max\(([\d.]+)px/) + 2 * px(bar, /padding: ([\d.]+)px/) + Math.max(inside, px(tab, /min-height: ([\d.]+)px/));
-  assert.ok(top <= 61, `the original bar is 61px, this one reaches ${top}px`);
+  const found = [...phone.matchAll(/^  ([^{]+) \{([^}]*)\}/gm)].filter(([, selector]) => selector.endsWith(end));
+  assert.equal(found.length, 1, end);
+  return found[0][2];
+}
+const px = (text, at) => parseFloat(text.match(at)[1]);
+
+test("the bar is one row and never higher than the original, also when the phone doubles its letters", () => {
+  const bar = phoneRule("+ .bottom-tabs"), tab = phoneRule("> .bottom-tab"), icon = phoneRule("> .bottom-tab > svg"), name = phoneRule("> .bottom-tab > span");
+  assert.doesNotMatch(read("src/bar-tops/bar-tops.css"), /flex-wrap|padding-bottom|position:/, "one row, in the place and the room of the original");
+  assert.match(name, /white-space: nowrap/);
+  assert.match(tab, /\)\/normal /, "whole pixels, so its edge lies where it is drawn");
+  const letters = px(tab, /clamp\([^,]+,[^,]+, ([\d.]+)px\)/), round = 1.25; // a line of either font, rounded up
+  const around = px(icon, /height: ([\d.]+)px/) + px(tab, /gap: ([\d.]+)px/) + 2 * px(tab, /padding: ([\d.]+)px/);
+  const under = px(bar, /bottom: max\(([\d.]+)px/) + 2 * px(bar, /border: ([\d.]+)px/) + 2 * px(bar, /padding: ([\d.]+)(?:px)? /);
+  // The original: 1 of edge, 4 + 4 around the tabs, and a tab of at least 52 with 7 + 7 around an icon of 20, a gap of 3 and letters of 9.
+  const built = read("assets/" + cssFile);
+  assert.ok(built.includes("gap:3px;min-height:52px;padding:7px 2px;font-size:10px"), "the original tab is still the one this was counted from");
+  for (const size of [1, 1.15, 1.3, 1.5, 2]) {
+    const now = under + Math.max(52, around + letters * round * size), original = 9 + Math.max(52, 37 + 9 * 1.15 * size);
+    assert.ok(now <= original, `letters ${size} times: ${now}px, the original ${original}px`);
+  }
+});
+
+test("the names on the bar can be read, and the open page's tab has its own colour", () => {
+  const bar = phoneRule("+ .bottom-tabs"), light = hex => {
+    const [r, g, b] = hex.match(/[0-9a-f]{2}/gi).map(two => parseInt(two, 16) / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+    return .2126 * r + .7152 * g + .0722 * b;
+  };
+  const [ink, glass, on, pill] = ["ink", "glass", "on", "pill"].map(name => light(bar.match(new RegExp(`--bar-${name}: (#[0-9a-f]{6})`))[1]));
+  const contrast = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+  assert.ok(contrast(ink, glass) >= 7 && contrast(on, pill) >= 7);
+  assert.match(bar, /background: var\(--bar-glass\)/);
+  assert.match(phoneRule("> .bottom-tab"), /color: var\(--bar-ink\)/);
+  const open = phoneRule('> .bottom-tab[aria-current="page"]');
+  assert.match(open, /background: var\(--bar-pill\)/);
+  assert.match(open, /color: var\(--bar-on\)/);
 });

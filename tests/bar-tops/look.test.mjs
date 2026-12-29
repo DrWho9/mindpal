@@ -199,9 +199,40 @@ test("on its side the page keeps the original bar and title, and upright the bar
       await toggle(true);
       const now = await view(), short = height < 500;
       if (short) try { assert.deepEqual(now.page, original.page); } catch { wrong.push([width, height, scale, "title or room", now.page, original.page]); }
-      if (short || scale === 1) if (now.bar.top < original.bar.top - .5 || now.bar.left < original.bar.left - .5 || now.bar.right > original.bar.right + .5) wrong.push([width, height, scale, now.bar, original.bar]);
+      if (now.bar.top < original.bar.top - .5 || now.bar.left < original.bar.left - .5 || now.bar.right > original.bar.right + .5) wrong.push([width, height, scale, now.bar, original.bar]);
     }
   }
+  assert.deepEqual(wrong, []);
+});
+
+test("with the phone's own larger letters the bar stays one row and the last button of a page can still be pressed", async () => {
+  await page.evaluate(() => document.documentElement.style.removeProperty("font-size"));
+  const wrong = [];
+  for (const route of ["Explore", "Companion", "My diary"]) {
+    await page.goto(site + "#" + encodeURIComponent(route));
+    await page.waitForFunction(hash => decodeURIComponent(location.hash) === "#" + hash, route);
+    for (const [width, height] of [[320,568],[360,740],[390,844],[412,915]]) {
+      await page.setViewportSize({ width, height });
+      for (const letters of [100, 115, 130, 150, 200]) {
+        await page.evaluate(size => {
+          document.getElementById("letters")?.remove();
+          document.head.append(Object.assign(document.createElement("style"), { id: "letters", textContent: `*{-webkit-text-size-adjust:${size}%!important;text-size-adjust:${size}%!important}` }));
+        }, letters);
+        const view = () => page.evaluate(() => {
+          scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+          const bar = document.querySelector(".bottom-tabs"), tops = [...bar.children].map(tab => tab.getBoundingClientRect().top);
+          const last = [...document.querySelectorAll("main button, main a")].filter(el => el.getClientRects().length).at(-1), r = last.getBoundingClientRect();
+          return { top: bar.getBoundingClientRect().top, rows: new Set(tops.map(Math.round)).size, last: r.bottom <= bar.getBoundingClientRect().top + .5 && last.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) };
+        });
+        await toggle(false);
+        const original = await view();
+        await toggle(true);
+        const now = await view();
+        if (now.rows !== 1 || now.top < original.top - .5 || (original.last && !now.last)) wrong.push([route, width, height, letters, now, original]);
+      }
+    }
+  }
+  await page.evaluate(() => document.getElementById("letters")?.remove());
   assert.deepEqual(wrong, []);
 });
 

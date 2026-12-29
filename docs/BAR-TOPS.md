@@ -1,10 +1,10 @@
 # MindPal new look, piece 3
 
-The bar and page headings use CSS only. The switch in `src/bar-tops/switch.js` is ON. To take the styles out, set it to false together with the one line of its test that says it is ON, then build. There is no application script, storage key, new control, font file or external address. The existing desktop sidebar, Today greeting, sign-in, support screen and dialog titles keep their own styles. The five existing mobile tabs can wrap as whole controls at large text sizes.
+The bar and page headings use CSS only. The switch in `src/bar-tops/switch.js` is ON. To take the styles out, set it to false together with the one line of its test that says it is ON, then build. There is no application script, storage key, new control, font file or external address. The existing desktop sidebar, Today greeting, sign-in, support screen and dialog titles keep their own styles. The five existing mobile tabs stay in one row. A name that no longer fits at large text sizes is shortened on screen.
 
 ## Short screens
 
-All of it is for screens at least 500px high, the same limit the help box in `src/patches/reflect-chat.inject.js` uses. On a shorter one, such as a phone on its side or with the keyboard open, the original bar and titles stay, so that Send and the help box have all the room they had. There the bar only begins beside the sidebar, which lay over its first tab. On higher screens its top edge is 60px from the bottom, the original's 61px.
+All of it is for screens at least 500px high, the same limit the help box in `src/patches/reflect-chat.inject.js` uses. On a shorter one, such as a phone on its side or with the keyboard open, the original bar and titles stay, so that Send and the help box have all the room they had. There the bar only begins beside the sidebar, which lay over its first tab. On higher screens it is one row inside the space of the original bar, at every size of letters: its top edge is 60px from the bottom, the original's 61px, and with doubled letters it is still lower. The room under each page is the original's and is not changed here.
 
 After any change here, run `tests/smoke/help-in-view.test.js` and `tests/smoke/help-page.test.js` on the built app in Chrome as well. They send a made-up message at every size, upright and on its side.
 
