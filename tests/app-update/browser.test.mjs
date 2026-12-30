@@ -177,6 +177,28 @@ describe("MindPal moves to its newest version by itself", { skip: !(chromium && 
     await becomes("new");
   });
 
+  it("words half typed in step 4 are still there after another step was opened and a new version came out", async () => {
+    await phoneWithOld();
+    const step = (n) => page.locator(".mp-individual-growth .mp-step-main").nth(n - 1);
+    const box = () => page.locator("#mp-win-growth");
+    await step(4).click();
+    await box().fill("A quiet wal");
+    await step(1).click();
+    assert.equal(await box().count(), 0);
+    await releaseWhileAway();
+    await newestIsIn();
+    await front(false);
+    await front(true);
+    await page.waitForTimeout(800);
+    assert.equal(await which(), "old");
+    await step(4).click();
+    assert.equal(await box().inputValue(), "A quiet wal");
+    await box().fill("");
+    await front(false);
+    await front(true);
+    await becomes("new");
+  });
+
   for (const [name, go] of [
     ["the help page", () => page.locator(".top-help").click()],
     ["the Companion", () => page.evaluate(() => { location.hash = "Companion"; })],

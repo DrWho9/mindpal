@@ -20,6 +20,10 @@ function target(extra = {}) {
   }, extra);
 }
 
+/** The card's own few lines that speak for step 4's shut box, with a made-up window. */
+const ux = file("src/patches/owner-ux.inject.js");
+const keepHalf = (window) => vm.runInNewContext(`${ux.match(/function mpKeepHalf\(e\)\{[\s\S]*?\n\}/)[0]}; mpKeepHalf`, { window });
+
 /** An element as far as the script looks at one. */
 const el = (kind, more = {}) => ({
   isConnected: true, value: "", kind, ...more,
@@ -145,6 +149,8 @@ describe("Nothing is taken away", () => {
   waits("a choice made on the page", (app) => app.window.say("change", { target: el("select", { value: "a" }) }));
   const half = new Map([["a", "A quiet walk, made up"]]);
   waits("a win's changed words that aren't saved, with its sheet gone after Need support? or Back", (app) => guardWords(app.window, half), () => half.clear());
+  const step4 = { current: "A quiet wal" };
+  waits("words half typed in step 4, with its box shut", (app) => keepHalf(app.window)(step4), () => { step4.current = ""; });
   waits("diary words MindPal itself guards", (app) => app.window.addEventListener("beforeunload", (event) => event.preventDefault()));
   for (const page of ["Companion", "Journal", "Get support", "Solitaire"]) {
     waits(`the ${page} page`, (app) => { app.url.hash = encodeURIComponent(page); }, (app) => { app.url.hash = "Today"; });
@@ -202,6 +208,24 @@ describe("A win's changed words", () => {
     assert.ok(wins.includes("if (box.value === win.text) half.delete(win.id); else half.set(win.id, box.value);"));
     assert.ok(wins.includes("const close = () => { half.delete(win.id);"));
     assert.ok(wins.includes("half.delete(win.id);\n          await drawDay("));
+  });
+});
+
+describe("Step 4's words", () => {
+  it("speak only to MindPal's own update, only while there are some, and stop when the card goes", () => {
+    const heard = []; const window = { addEventListener: (kind, run) => heard.push([kind, run]), removeEventListener: (kind, run) => heard.splice(heard.findIndex(([k, r]) => k === kind && r === run), 1) };
+    const held = { current: "A quiet wal" }; const stop = keepHalf(window)(held);
+    const asked = (isTrusted) => { let stopped = false; for (const [, run] of heard) run({ isTrusted, preventDefault: () => { stopped = true; } }); return stopped; };
+    assert.equal(asked(false), true);
+    assert.equal(asked(true), false, "a real leaving or a call is never asked about");
+    held.current = "";
+    assert.equal(asked(false), false);
+    stop();
+    assert.deepEqual(heard, []);
+  });
+  it("are guarded by the card that keeps them", () => {
+    assert.equal(ux.split("(0,_.useEffect)(()=>mpKeepHalf(half),[]);").length, 2);
+    assert.ok(ux.includes("onOpenJournal:T,half})"));
   });
 });
 

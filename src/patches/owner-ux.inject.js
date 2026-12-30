@@ -286,6 +286,11 @@ function mpEveryNewDay(e){
   function n(){t=mpOnNewDay(()=>{n(),e()})}
   return n(),()=>t();
 }
+/** Tells MindPal's own update (registerSW.js) that step 4's box is shut with words still in it. A real leaving is never asked about. */
+function mpKeepHalf(e){
+  function t(t){e.current&&!t.isTrusted&&t.preventDefault()}
+  return window.addEventListener(`beforeunload`,t),()=>window.removeEventListener(`beforeunload`,t);
+}
 /** One line for the last day with wins, so yesterday's never look gone. A tap opens that day. Nothing when there are none. */
 function mpWinsBefore(){
   let[e,t]=(0,_.useState)(null);
@@ -1013,6 +1018,7 @@ function mpIndividualGrowthCard({onOpenJournal:T,onOpenReadings:R}){
   let[q,j]=(0,_.useState)(``);
   let[z,B]=(0,_.useState)(``);
   let u=(0,_.useRef)(null),half=(0,_.useRef)(``);
+  (0,_.useEffect)(()=>mpKeepHalf(half),[]);
   let h=mpTeamRitual.breathClip(mpMaddy);
   let g=mpReadings.maddyPublishedSrc(mpTeamRitual.breathClipSrc(mpMaddy));
   let v=mpIndividualGrowth.growthReading(mpPackA,n);
