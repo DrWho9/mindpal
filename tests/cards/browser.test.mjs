@@ -4,7 +4,8 @@
  */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -15,11 +16,15 @@ import { startMindpalServer } from "../../scripts/smoke-server.mjs";
 const root = fileURLToPath(new URL("../..", import.meta.url));
 /** Films and recordings are not copied: like node_modules, each throwaway copy only points to the project's own. So every check of the build still runs on the real ones. */
 const SHARED = ["node_modules", "audio", "videos"];
+/** Every film and recording by name, size and git's own mark. */
+const media = (from) => ["audio", "videos"].flatMap((kind) => readdirSync(join(from, kind), { recursive: true, withFileTypes: true }).filter((one) => one.isFile())
+  .map((one) => { const at = join(one.parentPath, one.name), bytes = readFileSync(at); return `${relative(from, at)} ${bytes.length} ${createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex")}`; })).sort();
+const own = media(root);
 let folder, site, plain, browser, state; const outside = [];
 before(async () => {
   folder = mkdtempSync(join(tmpdir(), "cards-")); const env = { ...process.env, MINDPAL_LOCAL_LOOK: "yes" }; delete env.NODE_TEST_CONTEXT;
   const copyWith = (on) => {
-    const copy = join(folder, on ? "on" : "off"), name = join(copy, "src/cards/switch.js"); cpSync(root, copy, { recursive: true, filter: (from) => ![".git", ...SHARED].includes(relative(root, from)) }); for (const own of SHARED) symlinkSync(join(root, own), join(copy, own));
+    const copy = join(folder, on ? "on" : "off"), name = join(copy, "src/cards/switch.js"); cpSync(root, copy, { recursive: true, filter: (from) => ![".git", ...SHARED].includes(relative(root, from)) }); for (const one of SHARED) symlinkSync(join(root, one), join(copy, one)); assert.deepEqual(media(copy), own, "the copy sees the project's own films and recordings");
     const text = readFileSync(name, "utf8"), next = text.replace(/SOLITAIRE_ON = (?:true|false);/, `SOLITAIRE_ON = ${on};`); assert.ok(next.includes(`SOLITAIRE_ON = ${on};`), name); writeFileSync(name, next); execFileSync("node", ["scripts/build.mjs"], { cwd: copy, stdio: "ignore", env }); return copy;
   };
   site = await startMindpalServer(copyWith(true)); plain = await startMindpalServer(copyWith(false)); browser = await chromium.launch({ executablePath: process.env.MINDPAL_CHROME || (process.env.PATH ?? "").split(":").map((folder) => `${folder}/google-chrome`).find((file) => existsSync(file)), headless: true, args: ["--no-sandbox", "--disable-background-networking"] });
@@ -28,7 +33,7 @@ before(async () => {
   for (const name of ["Create local profile", /No religion \/ prefer secular/i, /Continue with a secular space/i, /^40–49$/, /^Man$/, /^Continue$/]) await press(name);
   await page.locator(".mp-win-of-day").waitFor(); state = await context.storageState(); await context.close();
 });
-after(async () => { await browser?.close(); await site?.close(); await plain?.close(); if (folder) rmSync(folder, { recursive: true, force: true }); });
+after(async () => { await browser?.close(); await site?.close(); await plain?.close(); if (folder) rmSync(folder, { recursive: true, force: true }); assert.deepEqual(media(root), own, "no film or recording was changed or thrown away"); });
 
 async function open(hash, { width = 390, height = 844, signedIn = true, letters = 1, workers = "block", from = site, finger = false } = {}) {
   const storageState = signedIn ? { ...state, origins: state.origins.map((one) => ({ ...one, origin: from.origin })) } : undefined, context = await browser.newContext({ viewport: { width, height }, serviceWorkers: workers, storageState, hasTouch: finger }), page = await context.newPage(), errors = []; page.setDefaultTimeout(8000);
