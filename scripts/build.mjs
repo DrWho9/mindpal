@@ -22,6 +22,7 @@ import { brainRuntime, brainStyles, patchBrainRoutes } from "../src/brain/build-
 import { addTodayLook, addTodayLookFonts, addTodayLookStyles } from "../src/today-look/build-step.mjs";
 import { addBarTopStyles } from "../src/bar-tops/build-step.mjs";
 import { addDiaryLookStyles } from "../src/diary-look/build-step.mjs";
+import { addSolitaire, solitaireStyles } from "../src/cards/build-step.mjs";
 
 const root = dirname(fileURLToPath(new URL(".", import.meta.url)));
 const vendorDir = join(root, "vendor", "daystart-8f78bb0");
@@ -516,6 +517,7 @@ function patchJs(source) {
   next = patchFeelingsVideos(next, feelingsUi);
   next = patchOwnerUx(next);
   next = patchBrainRoutes(next);
+  next = addSolitaire(next);
 
   if (!next.includes("mindpal-dstss-themes-paraphrase-v1")) {
     throw new Error("Pack A id missing from bundle");
@@ -1471,7 +1473,7 @@ function patchCss(source) {
       "css",
     );
   }
-  return `${source}\n${block}\n`;
+  return `${source}\n${block}\n` + solitaireStyles();
 }
 
 function updateIndexHtml(jsFile, cssFile) {
