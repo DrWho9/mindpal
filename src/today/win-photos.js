@@ -275,6 +275,21 @@ export function createWinPhotos({ wins, keyOf, root = globalThis, store = create
       $("camera").focus();
     };
     box.oninput = () => { say($("saved"), ""); keepDraft(); };
+    // "Saved. That's 1 win today." is only true on its own day. It goes at midnight, or on coming back after it, and the card counts again.
+    let savedOn = null;
+    let midnight;
+    function newDay() {
+      root.clearTimeout(midnight);
+      if (!savedOn || $("saved").hidden || doc.hidden) return;
+      const now = new Date();
+      if (keyOf(now) === savedOn) midnight = root.setTimeout(newDay, Math.max(1000, new Date(now).setHours(24, 0, 1, 0) - now));
+      else {
+        say($("saved"), "");
+        announce();
+      }
+    }
+    doc.addEventListener("visibilitychange", newDay);
+    root.addEventListener("focus", newDay);
 
     function bad(text) {
       say($("bad"), text);
@@ -311,7 +326,10 @@ export function createWinPhotos({ wins, keyOf, root = globalThis, store = create
         say($("photo-say"), "");
         announce();
         const count = await list(keyOf(now)).then((all) => ` That's ${winsText(all.length)} today.`, () => "");
-        say($("saved"), `Saved.${count}`);
+        // Pressed just before midnight and kept just after it: saved, but not a win of today.
+        savedOn = keyOf(new Date());
+        say($("saved"), savedOn === keyOf(now) ? `Saved.${count}` : "Saved.");
+        newDay();
         $("saved").scrollIntoView({ block: "nearest" });
         askToKeep();
       } catch {
@@ -340,6 +358,9 @@ export function createWinPhotos({ wins, keyOf, root = globalThis, store = create
       else half.clear();
       gone = true;
       root.removeEventListener("pagehide", flush);
+      root.clearTimeout(midnight);
+      doc.removeEventListener("visibilitychange", newDay);
+      root.removeEventListener("focus", newDay);
       host.replaceChildren();
     };
   }
