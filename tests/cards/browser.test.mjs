@@ -6,17 +6,20 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join, relative } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { startMindpalServer } from "../../scripts/smoke-server.mjs";
 
-const root = fileURLToPath(new URL("../..", import.meta.url)); let folder, site, plain, browser, state; const outside = [];
+const root = fileURLToPath(new URL("../..", import.meta.url));
+/** Films and recordings are not copied: like node_modules, each throwaway copy only points to the project's own. So every check of the build still runs on the real ones. */
+const SHARED = ["node_modules", "audio", "videos"];
+let folder, site, plain, browser, state; const outside = [];
 before(async () => {
   folder = mkdtempSync(join(tmpdir(), "cards-")); const env = { ...process.env, MINDPAL_LOCAL_LOOK: "yes" }; delete env.NODE_TEST_CONTEXT;
   const copyWith = (on) => {
-    const copy = join(folder, on ? "on" : "off"), name = join(copy, "src/cards/switch.js"); cpSync(root, copy, { recursive: true, filter: (from) => ![".git", "node_modules"].includes(basename(from)) }); symlinkSync(join(root, "node_modules"), join(copy, "node_modules"));
+    const copy = join(folder, on ? "on" : "off"), name = join(copy, "src/cards/switch.js"); cpSync(root, copy, { recursive: true, filter: (from) => ![".git", ...SHARED].includes(relative(root, from)) }); for (const own of SHARED) symlinkSync(join(root, own), join(copy, own));
     const text = readFileSync(name, "utf8"), next = text.replace(/SOLITAIRE_ON = (?:true|false);/, `SOLITAIRE_ON = ${on};`); assert.ok(next.includes(`SOLITAIRE_ON = ${on};`), name); writeFileSync(name, next); execFileSync("node", ["scripts/build.mjs"], { cwd: copy, stdio: "ignore", env }); return copy;
   };
   site = await startMindpalServer(copyWith(true)); plain = await startMindpalServer(copyWith(false)); browser = await chromium.launch({ executablePath: process.env.MINDPAL_CHROME || (process.env.PATH ?? "").split(":").map((folder) => `${folder}/google-chrome`).find((file) => existsSync(file)), headless: true, args: ["--no-sandbox", "--disable-background-networking"] });
