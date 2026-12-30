@@ -6,6 +6,8 @@ import { addBarTopStyles } from "../src/bar-tops/build-step.mjs";
 import { BAR_TOPS_ON } from "../src/bar-tops/switch.js";
 import { addDiaryLookStyles } from "../src/diary-look/build-step.mjs";
 import { DIARY_LOOK_ON } from "../src/diary-look/switch.js";
+import { solitaireStyles } from "../src/cards/build-step.mjs";
+import { SOLITAIRE_ON } from "../src/cards/switch.js";
 
 const root = dirname(fileURLToPath(new URL(".", import.meta.url)));
 const html = readFileSync(join(root, "index.html"), "utf8");
@@ -19,10 +21,14 @@ const js = readFileSync(jsPath, "utf8");
 const policy = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/i)?.[1].replaceAll("&#39;", "'");
 const connections = policy?.split(";").map(rule => rule.trim()).filter(rule => /^connect-src\b/i.test(rule));
 const styles = readFileSync(join(root, "assets", cssName), "utf8");
+/** How often something stands in the built app. A part that is on has to be there once, one that is off not at all. */
+const times = (text, what) => text.split(what).length - 1;
 const checks = [
   [styles.split(addBarTopStyles("", { on: true })).length - 1 === Number(BAR_TOPS_ON), "the look of the bars and titles goes with its switch, once"],
   [styles.endsWith(addDiaryLookStyles(addBarTopStyles(""))), "the look's later pieces are the last styles, the bars before the diary"],
   [styles.split(addDiaryLookStyles("", { on: true })).length - 1 === Number(DIARY_LOOK_ON), "the look of the diary and win pages goes with its switch, once"],
+  ...["var mpCards=", '"route.solitaire":`Solitaire`,', "Solitaire:`route.solitaire`,", "t===`Solitaire`&&(0,A.jsx)(mpCardsPage", "(0,A.jsx)(mpCardsCard,{})"].map((what) => [times(js, what) === Number(SOLITAIRE_ON), `solitaire is ${SOLITAIRE_ON ? "in the app once" : "not in the app"}: ${what}`]),
+  [times(styles, solitaireStyles({ on: true }).trim()) === Number(SOLITAIRE_ON), "solitaire's styles go with its switch"],
   [html.includes('src="/mindpal/assets/'), "index.html keeps /mindpal/ JS path"],
   [html.includes('href="/mindpal/assets/'), "index.html keeps /mindpal/ CSS path"],
   [jsName !== "index-3cb5ea74.js" && !html.includes("index-3cb5ea74.js") && !sw.includes("index-3cb5ea74.js"), "index.html/sw do not still load the pre-chat index-3cb5ea74.js hash"],
