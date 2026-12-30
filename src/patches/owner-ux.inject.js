@@ -205,16 +205,21 @@ function mpSignInPage({onSignedIn:e}){
     s?(0,A.jsx)(`p`,{role:`status`,children:s}):null
   ]});
 }
-function mpWinsPanel({variant:e=`hub`,onOpenJournal:t}){
-  let[n,r]=(0,_.useState)(()=>mpWins.winsForDate(mpWins.loadWinsStore())),[i,a]=(0,_.useState)(``),[o,s]=(0,_.useState)(``);
+var MP_WIN_SAVED=`Saved on this device for today.`;
+/** `half` is where step 4 keeps the words of a box that closes, in this page's memory only. */
+function mpWinsPanel({variant:e=`hub`,onOpenJournal:t,half:h}){
+  let[n,r]=(0,_.useState)(()=>mpWins.winsForDate(mpWins.loadWinsStore())),[i,u]=(0,_.useState)(()=>h?h.current:``),[o,s]=(0,_.useState)(``);
+  function a(e){h&&(h.current=e),u(e)}
   function c(){mpWinPhotos.list(mpCalendar.civilDateKey(new Date())).then(r,()=>r(mpWins.winsForDate(mpWins.loadWinsStore())))}
   (0,_.useEffect)(()=>{function e(){c()}return c(),window.addEventListener(`mindpal-wins-change`,e),()=>window.removeEventListener(`mindpal-wins-change`,e)},[]);
   (0,_.useEffect)(()=>{if(e===`winOfDay`)return mpOnReturn(c)},[]);
+  (0,_.useEffect)(()=>{if(o===MP_WIN_SAVED)return mpOnNewDay(()=>s(``))},[o]);
+  (0,_.useEffect)(()=>mpEveryNewDay(c),[]);
   function l(){
     let e=mpWins.addWin(i);
     if(!e.item){s(`Write a few words first — a cup of tea counts.`);return}
     if(!e.kept){s(`Not saved. Your words are still here. Your phone may be out of space.`);return}
-    a(``),s(`Saved on this device for today.`);
+    a(``),s(MP_WIN_SAVED);
     try{window.dispatchEvent(new Event(`mindpal-wins-change`))}catch{}
   }
   if(e===`hub`){
@@ -267,6 +272,20 @@ function mpOnReturn(e){
   function t(){document.visibilityState===`visible`&&e()}
   return document.addEventListener(`visibilitychange`,t),window.addEventListener(`focus`,t),()=>{document.removeEventListener(`visibilitychange`,t),window.removeEventListener(`focus`,t)};
 }
+/** Once, when the day is no longer the one it was: at midnight, or on coming back after it. */
+function mpOnNewDay(e){
+  let t=mpCalendar.civilDateKey(new Date()),n=mpOnReturn(o),r=0;
+  function i(){r=setTimeout(o,Math.max(1e3,new Date().setHours(24,0,1,0)-Date.now()))}
+  function o(){mpCalendar.civilDateKey(new Date())===t?(clearTimeout(r),i()):(a(),e())}
+  function a(){clearTimeout(r),n()}
+  return i(),a;
+}
+/** The same, and again on every day after that. */
+function mpEveryNewDay(e){
+  let t;
+  function n(){t=mpOnNewDay(()=>{n(),e()})}
+  return n(),()=>t();
+}
 /** One line for the last day with wins, so yesterday's never look gone. A tap opens that day. Nothing when there are none. */
 function mpWinsBefore(){
   let[e,t]=(0,_.useState)(null);
@@ -274,8 +293,8 @@ function mpWinsBefore(){
     let e=0;
     function n(){let n=++e;mpWinPhotos.lastDay().then(r=>{n===e&&t(r)},()=>{n===e&&t({bad:!0})})}
     n();
-    let r=mpOnReturn(n);
-    return window.addEventListener(`mindpal-wins-change`,n),()=>{e=-1,r(),window.removeEventListener(`mindpal-wins-change`,n)};
+    let r=mpOnReturn(n),i=mpEveryNewDay(n);
+    return window.addEventListener(`mindpal-wins-change`,n),()=>{e=-1,r(),i(),window.removeEventListener(`mindpal-wins-change`,n)};
   },[]),e?e.bad?(0,A.jsx)(`p`,{children:`Your earlier wins couldn't be opened just now. Nothing has been removed.`}):(0,A.jsxs)(`button`,{className:`secondary mp-wins-before`,type:`button`,onClick:()=>mpWinPhotos.openLook(`day`,e.day),children:[
     e.pic?(0,A.jsx)(`img`,{src:e.pic,alt:``}):null,
     (0,A.jsx)(`span`,{children:e.words})
@@ -993,7 +1012,7 @@ function mpIndividualGrowthCard({onOpenJournal:T,onOpenReadings:R}){
   let[c,l]=(0,_.useState)(0);
   let[q,j]=(0,_.useState)(``);
   let[z,B]=(0,_.useState)(``);
-  let u=(0,_.useRef)(null);
+  let u=(0,_.useRef)(null),half=(0,_.useRef)(``);
   let h=mpTeamRitual.breathClip(mpMaddy);
   let g=mpReadings.maddyPublishedSrc(mpTeamRitual.breathClipSrc(mpMaddy));
   let v=mpIndividualGrowth.growthReading(mpPackA,n);
@@ -1128,7 +1147,7 @@ function mpIndividualGrowthCard({onOpenJournal:T,onOpenReadings:R}){
   ]});
   let winBody=(0,A.jsxs)(`div`,{className:`mp-growth-win`,children:[
     (0,A.jsx)(`p`,{children:mpIndividualGrowth.GROWTH_WIN_HERO}),
-    (0,A.jsx)(mpWinsPanel,{variant:`growth`,onOpenJournal:T}),
+    (0,A.jsx)(mpWinsPanel,{variant:`growth`,onOpenJournal:T,half}),
     (0,A.jsxs)(`div`,{className:`button-row`,children:[
       Y===`todo`?(0,A.jsx)(`button`,{className:`primary`,type:`button`,onClick:()=>E(`win`,`done`),children:`I’m done`}):null,
       Y===`todo`?(0,A.jsx)(`button`,{className:`text-button`,type:`button`,onClick:()=>E(`win`,`skipped`),children:`Skip this win`}):null,
