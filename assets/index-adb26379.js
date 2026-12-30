@@ -17099,10 +17099,14 @@ function mpHumanHelp({onHelp:e,pressed:t}){
       if(wide&&Math.abs(wide-u)>1)moved=!1;
       wide=u;
       r.classList.add(`mp-help-now`);
-      r.style.marginLeft=r.style.width=``;
+      r.style.marginLeft=r.style.marginRight=r.style.width=``;
       for(let p of o)p.style.marginTop=``;
       if(f){
-        r.style.marginLeft=`${-(r.getBoundingClientRect().left+window.scrollX)}px`;
+        // As wide as the screen, yet it asks for no more room in its column than before: beside the Companion's picture the column
+        // would grow with it, and take the box off the left edge.
+        let c=r.getBoundingClientRect(),left=c.left+window.scrollX;
+        r.style.marginLeft=`${-left}px`;
+        r.style.marginRight=`${left+c.width-u}px`;
         r.style.width=`${u}px`;
       }
       r.style.minHeight=`${d}px`;
