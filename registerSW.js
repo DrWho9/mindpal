@@ -25,6 +25,8 @@ if ("serviceWorker" in navigator) {
     const page = decodeURIComponent(location.hash.slice(1));
     if (page && page !== "Today") return true;
     if (history.state?.mpWins) return true;
+    // "You can still reach support.", for somebody under 18: the address says Today, but it's a help page.
+    if (one(".onboarding > h2")) return true;
     // The page's own "you'd lose this" question, asked without showing it.
     const ask = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(ask);
@@ -72,7 +74,7 @@ if ("serviceWorker" in navigator) {
   });
 
   // Once somebody has touched or typed, the change waits until they next come back to MindPal.
-  for (const kind of ["pointerdown", "keydown", "input"]) {
+  for (const kind of ["pointerdown", "keydown", "input", "click", "wheel"]) {
     window.addEventListener(kind, () => { begun = true; }, { capture: true, passive: true });
   }
   for (const kind of ["input", "change"]) {

@@ -29,6 +29,11 @@ export const clockOf = (date) =>
   `${date.getHours() % 12 || 12}:${String(date.getMinutes()).padStart(2, "0")} ${date.getHours() < 12 ? "am" : "pm"}`;
 export const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** Tells MindPal's own update (registerSW.js) that a win's changed words aren't saved. A real leaving, or a call from the help page, is never asked about. */
+export function guardWords(root, half) {
+  root.addEventListener("beforeunload", (event) => { if (half.size && !event.isTrusted) event.preventDefault(); });
+}
+
 /** Photos and their words, kept together in one record, so one can't be saved without the other. */
 export function createPhotoStore(factory = globalThis.indexedDB) {
   let opening;
@@ -505,6 +510,7 @@ export function createWinPhotos({ wins, keyOf, root = globalThis, store = create
     });
     doc.body.append(sheet);
     root.addEventListener("popstate", show);
+    guardWords(root, half);
     return { sheet, page, title, body, tabs, full, ask, asked: null, held: null, hid: [], stepping: false, drawn: "", turn: 0, opener: null, photoFrom: null, leaving: false, forHelp: false };
   }
   const setTabs = (view) => {
@@ -546,7 +552,7 @@ export function createWinPhotos({ wins, keyOf, root = globalThis, store = create
     edit.onclick = () => {
       const box = make("textarea", { value: half.get(win.id) ?? win.text });
       box.dataset.win = win.id;
-      box.oninput = () => half.set(win.id, box.value);
+      box.oninput = () => { if (box.value === win.text) half.delete(win.id); else half.set(win.id, box.value); };
       if (win.wordsOnly) box.maxLength = wins.WIN_TEXT_MAX;
       box.setAttribute("aria-label", "Words for this win");
       const wrong = note("", true);
@@ -588,6 +594,7 @@ export function createWinPhotos({ wins, keyOf, root = globalThis, store = create
         yes.onclick = async () => {
           yes.disabled = no.disabled = true;
           try { await remove(win); } catch { undo(); return fail("Not removed. Try again."); }
+          half.delete(win.id);
           await drawDay(place()?.day);
           look.title.focus();
         };

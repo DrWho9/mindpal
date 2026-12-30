@@ -204,6 +204,73 @@ describe("MindPal moves to its newest version by itself", { skip: !(chromium && 
     });
   }
 
+  for (const [name, away] of [
+    ["Need support? and MindPal's name", async () => {
+      await page.locator(".top-help").click();
+      await page.waitForTimeout(500);
+      await page.locator(".brand:visible").first().click();
+    }],
+    ["the phone's Back button", () => page.goBack()],
+  ]) {
+    it(`a win's changed words, not saved, are still there after ${name} and a new version`, async () => {
+      await phoneWithOld();
+      await words().fill("Made-up walk");
+      await page.locator('[data-w="save"]').click();
+      await page.locator('[data-w="saved"]:not([hidden])').waitFor();
+      const change = () => page.locator("dialog.mp-look").getByRole("button", { name: "Change: Made-up walk" });
+      const box = () => page.locator(".mp-look-edit textarea");
+      await page.locator('[data-w="tonight"]').click();
+      await change().click();
+      await box().fill("Made-up half a thought");
+      await away();
+      await words().waitFor({ state: "visible" });
+      await releaseWhileAway();
+      await newestIsIn();
+      await front(false);
+      await front(true);
+      await page.waitForTimeout(800);
+      assert.equal(await which(), "old");
+      await page.locator('[data-w="tonight"]').click();
+      await change().click();
+      assert.equal(await box().inputValue(), "Made-up half a thought");
+      await page.getByRole("button", { name: "Save words" }).click();
+      await box().waitFor({ state: "detached" });
+      await page.goBack();
+      await page.locator("dialog.mp-look").waitFor({ state: "hidden" });
+      await front(false);
+      await front(true);
+      await becomes("new");
+    });
+  }
+
+  it("the page for somebody under 18 stays open, and the change waits", async () => {
+    await context?.close();
+    release("old");
+    context = await browser.newContext({ viewport: { width: 390, height: 740 }, isMobile: true, hasTouch: true, serviceWorkers: "allow" });
+    page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(`${host.origin}#Today`);
+    await page.waitForFunction(() => navigator.serviceWorker.controller);
+    await page.waitForTimeout(500);
+    await page.reload();
+    await page.getByRole("button", { name: "I’m under 18" }).click();
+    const title = page.getByRole("heading", { name: "You can still reach support." });
+    await title.waitFor();
+    await releaseWhileAway();
+    await newestIsIn();
+    await front(false);
+    await front(true);
+    await page.waitForTimeout(800);
+    assert.equal(await which(), "old");
+    assert.ok(await title.isVisible());
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await front(false);
+    await front(true);
+    await becomes("new");
+  });
+
   it("a photo being chosen isn't lost: MindPal waits for it", async () => {
     await phoneWithOld();
     const chooser = page.waitForEvent("filechooser");

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import vm from "node:vm";
+import { guardWords } from "../src/today/win-photos.js";
 
 /** MindPal changes to its newest version by itself, but never takes anything away. A made-up page and clock; tests/app-update/ does it in Chrome. */
 const file = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
@@ -142,6 +143,8 @@ describe("Nothing is taken away", () => {
   waits("words in a box that then goes", (app) => app.type(goal, "Walk"), () => { goal.isConnected = false; });
   waits("words in a box made to be written in", (app) => app.type(el("div", { isContentEditable: true, textContent: "Hello" }), ""));
   waits("a choice made on the page", (app) => app.window.say("change", { target: el("select", { value: "a" }) }));
+  const half = new Map([["a", "A quiet walk, made up"]]);
+  waits("a win's changed words that aren't saved, with its sheet gone after Need support? or Back", (app) => guardWords(app.window, half), () => half.clear());
   waits("diary words MindPal itself guards", (app) => app.window.addEventListener("beforeunload", (event) => event.preventDefault()));
   for (const page of ["Companion", "Journal", "Get support", "Solitaire"]) {
     waits(`the ${page} page`, (app) => { app.url.hash = encodeURIComponent(page); }, (app) => { app.url.hash = "Today"; });
@@ -149,7 +152,7 @@ describe("Nothing is taken away", () => {
   waits("a page address that can't be read", (app) => { app.url.hash = "%E0%A4%A"; });
   waits("the look back at wins", (app) => { app.history.state = { mpWins: { view: "tonight" } }; }, (app) => { app.history.state = null; });
   for (const rule of ["dialog[open]", '[role="dialog"]', '[aria-modal="true"]', ".urgent-box", '[role="alert"]:not([hidden]):not(:empty)',
-    '.mp-listen-play[aria-pressed="true"]', '[data-w="photo-say"]:not([hidden])', '[data-w="save"]:disabled']) {
+    '.mp-listen-play[aria-pressed="true"]', '[data-w="photo-say"]:not([hidden])', '[data-w="save"]:disabled', ".onboarding > h2"]) {
     waits(`while ${rule} is there`, (app) => app.shown.add(rule), (app) => app.shown.delete(rule));
   }
   waits("sound or film that plays", (app) => app.media.push({ paused: false, ended: false }), (app) => { app.media[0].paused = true; });
@@ -178,6 +181,30 @@ describe("Nothing is taken away", () => {
   });
 });
 
+describe("What counts as a touch", () => {
+  for (const kind of ["pointerdown", "keydown", "click", "wheel"]) it(`a ${kind} alone`, () => {
+    const app = open(); app.window.say(kind, { target: el("button") }); app.update();
+    assert.deepEqual(app.moves, []);
+    app.away(); app.back();
+    assert.equal(app.moves.length, 1);
+  });
+});
+
+describe("A win's changed words", () => {
+  it("never put a browser question in front of anybody: only MindPal's own update hears the answer", () => {
+    const { window } = open(); guardWords(window, new Map([["a", "words"]]));
+    assert.equal(window.say("beforeunload", { isTrusted: true }).defaultPrevented, false);
+    assert.equal(window.say("beforeunload").defaultPrevented, true);
+  });
+  it("are guarded from the moment they differ, and no longer once they're saved, taken back or the win is removed", () => {
+    const wins = file("src/today/win-photos.js");
+    assert.ok(wins.includes("guardWords(root, half);"));
+    assert.ok(wins.includes("if (box.value === win.text) half.delete(win.id); else half.set(win.id, box.value);"));
+    assert.ok(wins.includes("const close = () => { half.delete(win.id);"));
+    assert.ok(wins.includes("half.delete(win.id);\n          await drawDay("));
+  });
+});
+
 describe("The names it looks for", () => {
   it("are the ones the win card and the player use", () => {
     const wins = file("src/today/win-photos.js");
@@ -186,5 +213,9 @@ describe("The names it looks for", () => {
     const player = file("src/patches/listen-player.inject.js");
     assert.ok(player.includes("className:`mp-listen-play`") && player.includes('"aria-pressed":playing'));
     assert.ok(file("src/patches/reflect-chat.inject.js").includes("urgent-box"));
+    // "You can still reach support." is the only smaller title on MindPal's first page.
+    const app = file(file("index.html").match(/assets\/index-[a-z0-9]+\.js/)[0]);
+    const first = app.slice(app.indexOf("className:`onboarding`"));
+    assert.equal(first.indexOf("`h2`"), first.indexOf("`h2`,{children:e(`welcome.youngTitle`)}"));
   });
 });
