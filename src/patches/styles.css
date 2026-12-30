@@ -915,3 +915,18 @@ summary:focus-visible,details:focus-visible{
     scroll-margin-top:calc(71px + env(safe-area-inset-top, 0px));
   }
 }
+/* Wide pages: with large letters no page is wider than the phone. A column never grows past the screen, and a word that can't fit breaks.
+   The help page is left as it is. Held by tests/page-rules/wide-pages.test.mjs. */
+@media (width<=900px){
+  .two-grid,.bottom-grid,.companion-layout,.maddy-video-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media (width<=640px){
+  .three-grid,.form-grid{grid-template-columns:minmax(0,1fr)}
+}
+:where(.app:not(.mp-signin-shell)>.workspace>main:not(:has(.mp-help-first))){overflow-wrap:break-word}
+:where(.app:not(.mp-signin-shell)>.workspace>main:not(:has(.mp-help-first)) :is(button,select,input,textarea,video,img,iframe)){max-width:100%}
+:where(.consent-line,.toggle,.filter-bar,.card-link,.mp-growth-held-list li)>:where(*){min-width:0}
+.mp-hub-readings,.mp-hub-videos,.mp-hub-yt,.mp-growth-held-list{grid-template-columns:minmax(0,1fr)}
+.mp-growth-held-list li{flex-wrap:wrap}
+.mp-growth-held-flag{white-space:normal}
+/* End of wide pages */
