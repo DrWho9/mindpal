@@ -199,6 +199,43 @@ describe("MindPal moves to its newest version by itself", { skip: !(chromium && 
     await becomes("new");
   });
 
+  /** What MindPal keeps for this session only stands on another page while Today is open: it holds the new version back until it's gone. */
+  for (const [name, page_, put, is, clear] of [
+    ["a diary note saved for this session only", "My diary",
+      async () => { await page.getByPlaceholder("Start anywhere…").fill("A made-up note"); await page.getByRole("button", { name: "Save note" }).click(); },
+      () => page.locator(".note p", { hasText: "A made-up note" }),
+      async () => { await page.locator(".note").getByRole("button", { name: "Delete" }).click(); await page.locator("dialog, [role=dialog]").getByRole("button", { name: "Delete note" }).click(); }],
+    ["an appointment question saved for this session only", "Appointment Questions",
+      async () => { await page.locator("#appointment-question").fill("A made-up question?"); await page.getByRole("button", { name: "Save my question" }).click(); },
+      () => page.locator(".health-space article p", { hasText: "A made-up question?" }),
+      () => page.getByRole("button", { name: "Remove question" }).click()],
+  ]) {
+    it(`${name} is still there after a new version came out on Today`, async () => {
+      const goTo = (where) => page.evaluate((to) => { location.hash = encodeURIComponent(to); }, where);
+      await phoneWithOld();
+      await goTo(page_);
+      await put();
+      await is().waitFor({ state: "visible" });
+      await goTo("Today");
+      await words().waitFor({ state: "visible" });
+      await releaseWhileAway();
+      await newestIsIn();
+      await front(false);
+      await front(true);
+      await page.waitForTimeout(800);
+      assert.equal(await which(), "old");
+      await goTo(page_);
+      await is().waitFor({ state: "visible" });
+      await clear();
+      await is().waitFor({ state: "detached" });
+      await goTo("Today");
+      await words().waitFor({ state: "visible" });
+      await front(false);
+      await front(true);
+      await becomes("new");
+    });
+  }
+
   for (const [name, go] of [
     ["the help page", () => page.locator(".top-help").click()],
     ["the Companion", () => page.evaluate(() => { location.hash = "Companion"; })],

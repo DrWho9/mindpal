@@ -20,9 +20,10 @@ function target(extra = {}) {
   }, extra);
 }
 
-/** The card's own few lines that speak for step 4's shut box, with a made-up window. */
+/** MindPal's own few lines that speak for what it keeps only until a reload, with a made-up window. */
 const ux = file("src/patches/owner-ux.inject.js");
-const keepHalf = (window) => vm.runInNewContext(`${ux.match(/function mpKeepHalf\(e\)\{[\s\S]*?\n\}/)[0]}; mpKeepHalf`, { window });
+const keepWhile = (window) => vm.runInNewContext(`${ux.match(/function mpKeepWhile\(e\)\{[\s\S]*?\n\}/)[0]}; mpKeepWhile`, { window });
+const built = () => file(file("index.html").match(/assets\/index-[a-z0-9]+\.js/)[0]);
 
 /** An element as far as the script looks at one. */
 const el = (kind, more = {}) => ({
@@ -92,6 +93,13 @@ describe("Looking for a new version", () => {
     app.away(); app.pass(3_600_000); app.hours[0].run(); await settle();
     assert.equal(app.looks(), 3, "not while MindPal is out of sight");
   });
+  it("looks when the browser brings back a page it had put aside, and not when a page simply opens", async () => {
+    const app = open(); app.window.say("load"); await settle();
+    app.pass(61_000); app.window.say("pageshow", { persisted: false }); await settle();
+    assert.equal(app.looks(), 1);
+    app.window.say("pageshow", { persisted: true }); await settle();
+    assert.equal(app.looks(), 2);
+  });
   it("stays quiet with no network", async () => {
     const app = open({ updateFails: true });
     app.window.say("load"); app.pass(61_000); app.away(); app.back();
@@ -110,6 +118,11 @@ describe("Changing to the new version", () => {
     const app = open({ href: "https://x.test/mindpal/?cb=shell-v8#Today" });
     app.touch(); app.updatedWhileAway(); app.back(); app.update();
     assert.deepEqual(app.moves, ["reload"]);
+  });
+  it("waits for the return when the new version comes while MindPal is out of sight", () => {
+    const app = open(); app.away(); app.update();
+    assert.deepEqual(app.moves, []);
+    app.back(); assert.equal(app.moves.length, 1);
   });
   it("sees a new version that came in while the phone had MindPal asleep, with nothing said", () => {
     const app = open(); app.touch(); app.away(); app.shell.controller = { v: 2 }; app.back();
@@ -150,7 +163,9 @@ describe("Nothing is taken away", () => {
   const half = new Map([["a", "A quiet walk, made up"]]);
   waits("a win's changed words that aren't saved, with its sheet gone after Need support? or Back", (app) => guardWords(app.window, half), () => half.clear());
   const step4 = { current: "A quiet wal" };
-  waits("words half typed in step 4, with its box shut", (app) => keepHalf(app.window)(step4), () => { step4.current = ""; });
+  waits("words half typed in step 4, with its box shut", (app) => keepWhile(app.window)(() => step4.current), () => { step4.current = ""; });
+  const notes = new Map([["a", { body: "Made-up note" }]]);
+  waits("a diary note saved for this session only, with Today open", (app) => keepWhile(app.window)(() => notes.size), () => notes.clear());
   waits("diary words MindPal itself guards", (app) => app.window.addEventListener("beforeunload", (event) => event.preventDefault()));
   for (const page of ["Companion", "Journal", "Get support", "Solitaire"]) {
     waits(`the ${page} page`, (app) => { app.url.hash = encodeURIComponent(page); }, (app) => { app.url.hash = "Today"; });
@@ -211,10 +226,10 @@ describe("A win's changed words", () => {
   });
 });
 
-describe("Step 4's words", () => {
-  it("speak only to MindPal's own update, only while there are some, and stop when the card goes", () => {
+describe("What MindPal keeps only until a reload", () => {
+  it("speaks only to MindPal's own update, only while there is some, and stops when its page goes", () => {
     const heard = []; const window = { addEventListener: (kind, run) => heard.push([kind, run]), removeEventListener: (kind, run) => heard.splice(heard.findIndex(([k, r]) => k === kind && r === run), 1) };
-    const held = { current: "A quiet wal" }; const stop = keepHalf(window)(held);
+    const held = { current: "A quiet wal" }; const stop = keepWhile(window)(() => held.current);
     const asked = (isTrusted) => { let stopped = false; for (const [, run] of heard) run({ isTrusted, preventDefault: () => { stopped = true; } }); return stopped; };
     assert.equal(asked(false), true);
     assert.equal(asked(true), false, "a real leaving or a call is never asked about");
@@ -223,9 +238,32 @@ describe("Step 4's words", () => {
     stop();
     assert.deepEqual(heard, []);
   });
-  it("are guarded by the card that keeps them", () => {
-    assert.equal(ux.split("(0,_.useEffect)(()=>mpKeepHalf(half),[]);").length, 2);
+  it("is step 4's words", () => {
+    assert.equal(ux.split("(0,_.useEffect)(()=>mpKeepWhile(()=>half.current),[]);").length, 2);
     assert.ok(ux.includes("onOpenJournal:T,half})"));
+  });
+  it("is diary notes, chosen goals, faith choices, appointment questions and speakers, each asked at the place that holds it", () => {
+    // scripts/build.mjs puts these into the program, each at one place only, and scripts/verify.mjs looks for them there.
+    const build = file("scripts/build.mjs");
+    for (const [place, says] of [
+      ["F=(0,_.useRef)(null);", "mpKeepWhile(()=>Pi.memory.size||mpStepsKept(Ue)||h.enabled),[h]);let[mpAuthed,"],
+      ["[T,E]=(0,_.useState)(!1);", "mpKeepWhile(()=>o.length||i||m),[o,i,m]);function D(){h(!1),p(!1),v(`Sample appointment document`)"],
+      ["i=(0,_.useRef)(n);i.current=n;", "mpKeepWhile(()=>n.ids.length&&!n.remembered),[n]);\","],
+    ]) assert.equal(build.split(`${place}(0,_.useEffect)(()=>${says}`).length, 2, says);
+    const app = built();
+    // The notes of one session are the diary's own list, whichever way of saving is chosen just now.
+    assert.ok(app.includes("var Pi=new fi,") && app.includes("if(this.mode===`session`){let t=this.make(e,e.id?this.memory.get(e.id):void 0);return this.memory.set(t.id,t)"));
+  });
+  it("is goals and their settings while they aren't saved on the phone, and nothing once they are, or are removed", () => {
+    const kept = vm.runInNewContext(`${ux.match(/function mpStepsKept\(e\)\{[\s\S]*?\n\}/)[0]}; mpStepsKept`);
+    const store = (steps, more = {}) => ({ savedOnDevice: false, memory: { capacity: "", steps, reminders: { enabled: false } }, ...more });
+    assert.equal(!!kept(store([])), false);
+    assert.equal(!!kept(store([{ status: "chosen", text: "Made up" }])), true);
+    assert.equal(!!kept(store([{ status: "completed", text: "Made up" }])), true);
+    assert.equal(!!kept(store([{ status: "removed", text: "" }])), false);
+    assert.equal(!!kept(store([{ status: "chosen", text: "Made up" }], { savedOnDevice: true })), false);
+    assert.equal(!!kept({ savedOnDevice: false, memory: { capacity: "a little", steps: [], reminders: { enabled: false } } }), true);
+    assert.equal(!!kept({ savedOnDevice: false, memory: { capacity: "", steps: [], reminders: { enabled: true } } }), true);
   });
 });
 

@@ -31,6 +31,7 @@ const checks = [
   [jsName !== "index-2046b1c4.js" && !html.includes("index-2046b1c4.js") && !sw.includes("index-2046b1c4.js"), "index.html/sw do not still load the #35 tip hash index-2046b1c4.js"],
   [sw.includes('prefix:"mindpal-shell-v8"'), "service worker cache prefix was bumped so stale shells drop"],
   [sw.includes("vendor/pdfjs/pdf.min.js") && sw.includes("vendor/pdfjs/pdf.worker.min.js"), "service worker precaches the on-device PDF parser"],
+  [js.split("(0,_.useEffect)(()=>mpKeepWhile(").length === 5 && js.includes("mpStepsKept(Ue)||h.enabled"), "an update waits for what is kept only until a reload: step 4, session notes and goals, appointment questions, speakers"],
   [readFileSync(join(root, "registerSW.js"), "utf8").includes("reg.update()"), "registerSW forces an update so old hashed bundles are not kept"],
   [html.includes("/mindpal/registerSW.js") || html.includes("vite-plugin-pwa"), "PWA register path unchanged"],
   [sw.includes(`assets/${jsName}`), "service worker lists new JS"],

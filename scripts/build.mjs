@@ -1088,6 +1088,25 @@ function patchOwnerUx(source) {
     "F=(0,_.useRef)(null);let[mpAuthed,mpSetAuthed]=(0,_.useState)(()=>!!Dt());let[mpGateTick,mpSetGateTick]=(0,_.useState)(0);(0,_.useEffect)(()=>{function e(){mpSetAuthed(!!Dt());mpSetGateTick(e=>e+1)}return window.addEventListener(`mindpal-session-change`,e),window.addEventListener(mpFaith.FAITH_CHANGE_EVENT,e),()=>{window.removeEventListener(`mindpal-session-change`,e);window.removeEventListener(mpFaith.FAITH_CHANGE_EVENT,e)}},[]);(0,_.useEffect)(()=>{let e=()=>c(navigator.onLine);",
     "session-state",
   );
+  // What MindPal keeps only until a reload holds back its own update, wherever the person stands.
+  next = replaceOnce(
+    next,
+    "F=(0,_.useRef)(null);let[mpAuthed,mpSetAuthed]",
+    "F=(0,_.useRef)(null);(0,_.useEffect)(()=>mpKeepWhile(()=>Pi.memory.size||mpStepsKept(Ue)||h.enabled),[h]);let[mpAuthed,mpSetAuthed]",
+    "update-waits-for-session-notes",
+  );
+  next = replaceOnce(
+    next,
+    "[C,w]=(0,_.useState)(!1),[T,E]=(0,_.useState)(!1);function D(){h(!1),p(!1),v(`Sample appointment document`)",
+    "[C,w]=(0,_.useState)(!1),[T,E]=(0,_.useState)(!1);(0,_.useEffect)(()=>mpKeepWhile(()=>o.length||i||m),[o,i,m]);function D(){h(!1),p(!1),v(`Sample appointment document`)",
+    "update-waits-for-appointment-questions",
+  );
+  next = replaceOnce(
+    next,
+    "let[n,r]=(0,_.useState)(P),i=(0,_.useRef)(n);i.current=n;",
+    "let[n,r]=(0,_.useState)(P),i=(0,_.useRef)(n);i.current=n;(0,_.useEffect)(()=>mpKeepWhile(()=>n.ids.length&&!n.remembered),[n]);",
+    "update-waits-for-speaker-choices",
+  );
   next = replaceOnce(
     next,
     "className:`app`,children:[(0,A.jsx)(`a`,{className:`skip`",

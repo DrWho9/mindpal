@@ -286,10 +286,18 @@ function mpEveryNewDay(e){
   function n(){t=mpOnNewDay(()=>{n(),e()})}
   return n(),()=>t();
 }
-/** Tells MindPal's own update (registerSW.js) that step 4's box is shut with words still in it. A real leaving is never asked about. */
-function mpKeepHalf(e){
-  function t(t){e.current&&!t.isTrusted&&t.preventDefault()}
+/**
+ * Tells MindPal's own update (registerSW.js) that a reload would take something away: `e` answers true while there is anything that is
+ * kept only until then, wherever the person stands now. A real leaving is never asked about.
+ */
+function mpKeepWhile(e){
+  function t(t){!t.isTrusted&&e()&&t.preventDefault()}
   return window.addEventListener(`beforeunload`,t),()=>window.removeEventListener(`beforeunload`,t);
+}
+/** Goals, how much fits today and reminders that are chosen for this session and not saved on the phone. */
+function mpStepsKept(e){
+  let t=e.memory;
+  return !e.savedOnDevice&&(t.steps.some(e=>e.status!==`removed`)||!!t.capacity||t.reminders.enabled);
 }
 /** One line for the last day with wins, so yesterday's never look gone. A tap opens that day. Nothing when there are none. */
 function mpWinsBefore(){
@@ -1018,7 +1026,7 @@ function mpIndividualGrowthCard({onOpenJournal:T,onOpenReadings:R}){
   let[q,j]=(0,_.useState)(``);
   let[z,B]=(0,_.useState)(``);
   let u=(0,_.useRef)(null),half=(0,_.useRef)(``);
-  (0,_.useEffect)(()=>mpKeepHalf(half),[]);
+  (0,_.useEffect)(()=>mpKeepWhile(()=>half.current),[]);
   let h=mpTeamRitual.breathClip(mpMaddy);
   let g=mpReadings.maddyPublishedSrc(mpTeamRitual.breathClipSrc(mpMaddy));
   let v=mpIndividualGrowth.growthReading(mpPackA,n);
