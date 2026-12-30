@@ -34,10 +34,11 @@ function mpLook29Top({name:n}){
   state.current={evening,steps:sunOn};
 
   (0,_.useEffect)(()=>{
-    let timer=0;
-    function look(){setGrowth(mpIndividualGrowth.loadGrowth(mpPackA));setTurn(e=>e+1)}
+    let timer=0,load=()=>mpIndividualGrowth.loadGrowth(mpPackA),day=load().date;
+    function look(){let e=load();day=e.date;setGrowth(e);setTurn(e=>e+1)}
     function wait(){timer=setTimeout(()=>{look();mpIndividualGrowth.notifyGrowthChange();wait()},mpLook29Wait())}
-    function back(){if(!document.hidden)look()}
+    // A phone that slept through midnight: the list has to hear of the new day too, as from the midnight clock.
+    function back(){if(document.hidden)return;load().date===day?look():mpIndividualGrowth.notifyGrowthChange()}
     window.addEventListener(mpIndividualGrowth.GROWTH_CHANGE_EVENT,look);
     document.addEventListener(`visibilitychange`,back);
     wait();
@@ -58,10 +59,20 @@ function mpLook29Top({name:n}){
     sky.current.place({...now,width:page.width,height:height+140,horizon,left:area.left-page.left,across:area.width,up:rise?rise-2*radius-12:area.height,lift:rise?area.height-rise+radius+6:0,radius,
       clear:Math.max(24,Math.min(60,area.bottom-Math.max(...low,area.top)-3)),dark:shade});
   }
+  /** A word of the greeting that is wider than the screen gets smaller letters, before it is ever broken. */
+  function greet(){
+    let title=hero.current.querySelector(`h1`);
+    title.style.fontSize=``;
+    title.style.overflowWrap=`normal`;
+    let wide=title.scrollWidth/title.clientWidth;
+    if(wide>1)title.style.fontSize=`max(1.6rem,${parseFloat(getComputedStyle(title).fontSize)/wide*.98}px)`;
+    title.style.overflowWrap=``;
+  }
   /** Four words on one line need room. With large letters or a very small phone they stand in a list instead. */
   function fit(){
     let box=hero.current,line=box&&box.querySelector(`.mp29-line`);
     if(!line)return;
+    greet();
     box.classList.remove(`is-tight`);
     let area=line.getBoundingClientRect(),words=[...line.querySelectorAll(`li>span`)].map(e=>e.getBoundingClientRect());
     let dots=[...line.querySelectorAll(`li>i`)].map(e=>e.getBoundingClientRect()),meet=(a,b)=>a.left<b.right+4&&b.left<a.right+4&&a.top<b.bottom&&b.top<a.bottom;
@@ -82,7 +93,7 @@ function mpLook29Top({name:n}){
     fit();
     return()=>{gone=!0;cancelAnimationFrame(busy);size&&size.disconnect();window.removeEventListener(`resize`,again);shade.removeEventListener&&shade.removeEventListener(`change`,again);sky.current.end();sky.current=null;root.classList.remove(`mp-look-29`,`mp29-day`,`mp29-daysky`);[`--mp29-h`,`--mp29-hz`,`--mp29-floor`].forEach(e=>root.style.removeProperty(e))};
   },[]);
-  (0,_.useEffect)(fit,[evening,marks.join(),n]);
+  (0,_.useEffect)(fit,[part,marks.join(),n]);
 
   // The line stops where the sun is.
   let at=mpSky29.sunAt(sunOn,100,100),gap=sunOn?`radial-gradient(circle 44px at ${at.x}% ${100-at.y}%,#0000 97%,#000)`:void 0;
