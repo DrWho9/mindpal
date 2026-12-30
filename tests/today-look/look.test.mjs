@@ -7,10 +7,11 @@ import { after, afterEach, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { HASH_ROUTES } from "../../src/qa/page-inventory.js";
 import { startMindpalServer } from "../../scripts/smoke-server.mjs";
+import { TODAY_LOOK_ON } from "../../src/today-look/switch.js";
 
 /**
- * Today with the new look, beside Today as it is. The look is OFF in the app, so this turns it on in a
- * throwaway copy, builds that copy and throws it away. Made-up person and wins only. Nothing goes out.
+ * Today with the new look, beside Today without it. The app itself is one of the two, whichever way its switch
+ * stands. The other is a throwaway copy, built with the switch the other way. Made-up person and wins only. Nothing goes out.
  * Run: node --test tests/today-look/look.test.mjs
  */
 const root = fileURLToPath(new URL("../..", import.meta.url));
@@ -33,13 +34,13 @@ describe("the new look of Today on a phone", { skip: !(chromium && existsSync(ch
     symlinkSync(join(root, "node_modules"), join(copy, "node_modules"));
     const file = join(copy, "src/today-look/switch.js");
     const text = readFileSync(file, "utf8");
-    assert.ok(text.includes("TODAY_LOOK_ON = false"), "the switch must be off in the app itself");
-    writeFileSync(file, text.replace("TODAY_LOOK_ON = false", "TODAY_LOOK_ON = true"));
+    assert.ok(text.includes(`TODAY_LOOK_ON = ${TODAY_LOOK_ON}`));
+    writeFileSync(file, text.replace(`TODAY_LOOK_ON = ${TODAY_LOOK_ON}`, `TODAY_LOOK_ON = ${!TODAY_LOOK_ON}`));
     const env = { ...process.env };
     delete env.NODE_TEST_CONTEXT;
     execFileSync("node", ["scripts/build.mjs"], { cwd: copy, stdio: "ignore", env });
-    on = await startMindpalServer(copy);
-    off = await startMindpalServer(root);
+    on = await startMindpalServer(TODAY_LOOK_ON ? root : copy);
+    off = await startMindpalServer(TODAY_LOOK_ON ? copy : root);
     const args = ["--no-sandbox", "--disable-dev-shm-usage"];
     browser = await chromium.launch({ executablePath: chromePath, headless: true, args: [...args, "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
     flat = await chromium.launch({ executablePath: chromePath, headless: true, args: [...args, "--disable-gpu", "--disable-3d-apis"] });
@@ -61,7 +62,7 @@ describe("the new look of Today on a phone", { skip: !(chromium && existsSync(ch
     assert.deepEqual(outside, []);
   });
 
-  async function start({ host = on, width = 390, height = 844, at = "2026-12-29T09:00:00+11:00", app = browser, growth, letters = 1, route = "Today", ...more } = {}) {
+  async function start({ host = on, width = 390, height = 844, at = "2026-12-29T09:00:00+11:00", app = browser, growth, name, letters = 1, route = "Today", ...more } = {}) {
     await context?.close();
     context = await app.newContext({ viewport: { width, height }, timezoneId: "Australia/Sydney", locale: "en-AU", serviceWorkers: "block", storageState: person?.[host.origin], ...more });
     page = await context.newPage();
@@ -71,11 +72,12 @@ describe("the new look of Today on a phone", { skip: !(chromium && existsSync(ch
     page.on("pageerror", (error) => errors.push(error.message));
     await page.route("**/*", (route) => (route.request().url().startsWith("http://127.0.0.1:") ? route.continue() : (outside.push(route.request().url()), route.abort())));
     await page.clock.install({ time: new Date(at) });
-    await page.addInitScript(([key, steps]) => {
+    await page.addInitScript(([key, steps, called]) => {
       localStorage.setItem("mindpal.ageGateAdult.v1", "1");
       if (steps && !sessionStorage.getItem("set")) localStorage.setItem(key, JSON.stringify({ version: 1, date: "2026-12-29", ...steps }));
+      if (called) for (const [at, value] of Object.entries(localStorage)) localStorage.setItem(at, value.replaceAll('"displayName":"QA"', `"displayName":"${called}"`));
       sessionStorage.setItem("set", "1");
-    }, [GROWTH, growth && Object.fromEntries(growth.map((mark, i) => [STEPS[i], mark]))]);
+    }, [GROWTH, growth && Object.fromEntries(growth.map((mark, i) => [STEPS[i], mark])), name]);
     await page.goto(`${host.origin}#${encodeURIComponent(route)}`);
     if (letters !== 1) await page.addStyleTag({ content: `html{font-size:${letters * 100}%!important}` });
   }
@@ -112,6 +114,12 @@ describe("the new look of Today on a phone", { skip: !(chromium && existsSync(ch
     });
     return { all, open, wins };
   });
+  /** Holds the page's clock and waits until it stands. A jump made in the middle of a tick is written over by that tick. */
+  const hold = async () => {
+    const now = () => page.evaluate(() => Date.now());
+    await page.clock.pauseAt(new Date(await now() + 500));
+    for (let was = 0; was !== (was = await now());) await page.waitForTimeout(150);
+  };
   /** Everything a person can press or type in on Today, in order, by name. */
   const controls = () => page.evaluate(() => [...document.querySelectorAll(".mp-today-hub :is(button,a,input,textarea,select,summary,video)")]
     .map((el) => `${el.tagName} ${el.type ?? ""} ${el.getAttribute("aria-label") ?? el.textContent.trim()} ${el.disabled ? "off" : ""}`));
@@ -350,7 +358,8 @@ describe("the new look of Today on a phone", { skip: !(chromium && existsSync(ch
     await page.locator(".mp29-hero h1", { hasText: "Good evening" }).waitFor();
     assert.equal(await main().count(), 0);
     assert.equal(await page.locator(".mp29-line li").count(), 0);
-    await page.clock.fastForward("05:59:50");
+    await hold();
+    await page.clock.pauseAt(new Date("2026-12-29T23:59:55+11:00"));
     await page.clock.runFor(15_000);
     await page.locator(".mp29-hero h1", { hasText: "Good morning" }).waitFor();
     assert.match(await page.locator(".mp-civil-date").innerText(), /30 December/);
@@ -439,5 +448,112 @@ describe("the new look of Today on a phone", { skip: !(chromium && existsSync(ch
       assert.deepEqual(low, [], `${app === flat ? "plain" : "drawn"} ${width}x${height} letters x${letters} step ${step}`);
     }
     await eye.context().close();
+  });
+
+  /** The phone sleeps: its clock goes on and nothing on the page runs until somebody opens it again. */
+  const wake = async (at) => {
+    await hold();
+    await page.clock.setSystemTime(new Date(at));
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await page.waitForTimeout(100);
+  };
+  const ticks = () => page.locator(".mp-individual-growth .mp-step-flag").allInnerTexts();
+
+  it("a phone that slept through midnight: the list, the button and the sky start the new day together, the win stays and nothing is written", async () => {
+    for (const growth of [["done", "done", "done", "done"], ["done", "skipped"], ["done"]]) {
+      await today({ growth, at: "2026-12-29T17:00:00+11:00" });
+      await page.locator(".mp-win-of-day textarea").fill("A made-up win");
+      await page.locator(".mp-wotd-save").click();
+      await page.getByText("A made-up win").first().waitFor({ state: "attached" });
+      await page.locator(".mp-win-of-day textarea").fill("Half a made-up");
+      await page.clock.runFor(1500);
+      assert.equal((await ticks()).length, growth.length);
+      const before = await kept();
+      await wake("2026-12-30T07:10:00+11:00");
+      assert.match(await page.locator(".mp-civil-date").innerText(), /30 December/);
+      assert.equal(await main().innerText(), "Start my morning");
+      assert.equal(await page.locator(".mp29-line li.is-done,.mp29-line li.is-skipped,.mp29-line li.has-sun").count(), 0);
+      assert.deepEqual(await ticks(), [], "the list still shows yesterday");
+      assert.deepEqual(await kept(), before, "waking must write nothing");
+      assert.match(JSON.stringify(before.wins), /A made-up win/);
+      assert.equal(await page.locator(".mp-win-of-day textarea").inputValue(), "Half a made-up");
+      // The step it leads to is a fresh one, and doing it counts for the new day only.
+      await main().click();
+      await page.clock.runFor(1200);
+      assert.match(await page.locator(".mp-step-main:focus").innerText(), /Step 1/);
+      await page.locator(".mp-individual-growth .is-current").getByRole("button", { name: "I’m done" }).click();
+      const saved = JSON.parse((await kept()).all[GROWTH]);
+      assert.deepEqual([saved.date, ...STEPS.map((step) => saved[step])], ["2026-12-30", "done", "todo", "todo", "todo"]);
+      assert.equal(await main().innerText(), "Next: the verse");
+    }
+  });
+
+  it("coming back on the same day leaves the list alone, and midnight awake is as it was", async () => {
+    await today({ growth: ["done"], at: "2026-12-29T22:00:00+11:00" });
+    await page.evaluate(() => {
+      window.told29 = 0;
+      window.addEventListener("mindpal-individual-growth-change", () => { window.told29 += 1; });
+    });
+    await wake("2026-12-29T23:30:00+11:00");
+    assert.equal(await page.evaluate(() => window.told29), 0);
+    assert.equal((await ticks()).length, 1);
+    await page.clock.setSystemTime(new Date("2026-12-29T22:00:00+11:00"));
+    await page.clock.pauseAt(new Date("2026-12-30T00:00:30+11:00"));
+    await page.clock.runFor(2000);
+    assert.deepEqual(await ticks(), []);
+    assert.equal(await main().innerText(), "Start my morning");
+    // It already knows the new day, so coming back tells the list nothing more.
+    const told = await page.evaluate(() => window.told29);
+    await wake("2026-12-30T07:00:00+11:00");
+    assert.equal(await page.evaluate(() => window.told29), told);
+  });
+
+  const greeting = () => page.locator(".mp29-hero h1").evaluate((el) => {
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const broken = [];
+    while (walk.nextNode()) for (const word of walk.currentNode.textContent.matchAll(/\S+/g)) {
+      const range = document.createRange();
+      range.setStart(walk.currentNode, word.index);
+      range.setEnd(walk.currentNode, word.index + word[0].length);
+      if (new Set([...range.getClientRects()].map((r) => Math.round(r.y))).size > 1) broken.push(word[0]);
+    }
+    return { text: el.textContent, broken, wide: el.scrollWidth - el.clientWidth, size: parseFloat(getComputedStyle(el).fontSize) };
+  });
+
+  it("breaks no word of the greeting, and a name only when it cannot fit, however large the letters", async () => {
+    for (const [width, height] of [[280, 667], [320, 568], [390, 844], [768, 1024], [844, 390], [1280, 800]]) for (const letters of [1, 1.5, 2]) {
+      for (const [name, at] of [[undefined, "14"], ["Exampleperson", "14"], ["Exampleperson", "09"], [undefined, "20"]]) {
+        await today({ app: flat, width, height, letters, name, at: `2026-12-29T${at}:00:00+11:00` });
+        await page.evaluate(() => document.fonts.ready);
+        await page.clock.runFor(200);
+        const seen = await greeting();
+        const where = `${width}x${height} letters x${letters} ${seen.text} ${seen.size}`;
+        if (name) assert.match(seen.text, /Exampleperson/);
+        // Only a long name may break, and only once the letters are as small as a title may be.
+        const smallest = seen.size <= 25.6 * letters + 0.1;
+        assert.deepEqual(seen.broken.filter((word) => !(smallest && word === "Exampleperson.")), [], where);
+        assert.ok(seen.wide <= 1, where);
+        assert.ok(seen.size >= 25.6 * letters - 0.1, where);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, where);
+      }
+    }
+  });
+
+  it("fits the greeting again when its words change or the phone is turned", async () => {
+    await today({ app: flat, width: 320, height: 568, letters: 2, at: "2026-12-29T09:00:00+11:00" });
+    const early = await greeting();
+    await wake("2026-12-29T14:00:00+11:00");
+    const later = await greeting();
+    assert.deepEqual([early.text, early.broken, later.text, later.broken], ["Good morning, QA.", [], "Good afternoon, QA.", []]);
+    assert.ok(later.wide <= 1 && later.size < early.size, `${early.size} ${later.size}`);
+    // Turned on its side there is room again, and the letters grow back.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForFunction(() => innerWidth === 844);
+    await page.waitForTimeout(300);
+    await page.clock.runFor(500);
+    const turned = await greeting();
+    await today({ app: flat, width: 844, height: 390, letters: 2, at: "2026-12-29T14:00:00+11:00" });
+    assert.equal(turned.size, (await greeting()).size);
+    assert.ok(turned.size > later.size, `${later.size} ${turned.size}`);
   });
 });
