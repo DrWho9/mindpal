@@ -186,6 +186,7 @@ function mpListenPlayer({id:e,text:t,label:n}){
       (0,A.jsx)(`span`,{children:times.current}),
       (0,A.jsx)(`span`,{children:times.remaining})
     ]}),
+    kind===`audio`?(0,A.jsx)(`p`,{className:`muted mp-listen-voice`,children:`Read by an AI voice.`}):null,
     snap?.status?(0,A.jsx)(`p`,{className:`muted mp-listen-status`,role:`status`,children:snap.status}):null
   ]});
 }
